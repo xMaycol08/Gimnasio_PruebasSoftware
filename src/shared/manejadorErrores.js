@@ -2,9 +2,13 @@ const { ErrorApp } = require('./errores');
 
 // Corrección parcial 1: antes un CHECK (23514) o un texto demasiado largo (22001) que llegaba
 // desde PostgreSQL terminaba en 500; ahora se traducen aquí, en un solo lugar, a 400.
+// Parcial 2: también 22003 (número fuera de rango, p. ej. un id mayor que INTEGER) y 22P02
+// (texto que no se puede convertir al tipo de la columna), que antes daban 500.
 const ERRORES_BD_VALIDACION = {
   23514: 'Los datos no cumplen una restricción de la base de datos',
   22001: 'Un valor excede la longitud permitida',
+  22003: 'Un valor numérico está fuera del rango permitido',
+  '22P02': 'Un valor no tiene el formato esperado',
 };
 
 const manejadorErrores = (err, _req, res, _next) => {
@@ -14,6 +18,10 @@ const manejadorErrores = (err, _req, res, _next) => {
   // JSON mal formado en el cuerpo de la petición
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'El cuerpo de la petición no es un JSON válido' });
+  }
+  // Cuerpo más grande que BODY_LIMIT (parcial 2)
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'El cuerpo de la petición es demasiado grande' });
   }
   // Errores de PostgreSQL que en realidad son datos de entrada inválidos
   if (Object.hasOwn(ERRORES_BD_VALIDACION, err.code)) {
