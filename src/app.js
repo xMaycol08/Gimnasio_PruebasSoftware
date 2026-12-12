@@ -7,10 +7,13 @@ const { aplicarSeguridad } = require('./shared/seguridad');
 const { manejadorErrores, noEncontrado } = require('./shared/manejadorErrores');
 const { autenticar } = require('./modules/auth/auth.middleware');
 const { validarConfiguracionToken } = require('./modules/auth/auth.token');
+const { zonaNegocio } = require('./shared/fechas');
 
 const crearApp = ({ directorioModulos } = {}) => {
   // Parcial 2: sin JWT_SECRET la API no arranca (falla al inicio y no en cada petición).
   validarConfiguracionToken();
+  // Fase 7: una APP_TZ inválida también detiene el arranque (la usa la fecha de negocio).
+  zonaNegocio();
   const config = leerConfiguracion();
 
   const app = express();

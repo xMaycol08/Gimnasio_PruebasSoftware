@@ -1,5 +1,5 @@
 const { ErrorValidacion } = require('../../shared/errores');
-const { hoy, esFechaValida, sumarDias, diasEntre } = require('../../shared/fechas');
+const { hoy, fechaNegocio, esFechaValida, sumarDias, diasEntre } = require('../../shared/fechas');
 
 const DIAS_POR_DEFECTO = 30;
 const RANGO_MAXIMO_DIAS = 366;
@@ -33,7 +33,13 @@ const crearServicio = ({
   // Visitas y minutos por cliente en el rango, ambos extremos incluidos.
   const asistencia = async ({ desde, hasta } = {}) => {
     const rango = validarRango(desde, hasta, fechaActual());
-    const accesos = await repositorio.listarAccesos(rango.desde, sumarDias(rango.hasta, 1));
+    // Fase 7: cada visita cuenta en su fecha de negocio (APP_TZ), no en su día UTC.
+    const accesos = (await repositorio.listarAccesos(rango.desde, sumarDias(rango.hasta, 1))).filter(
+      (acceso) => {
+        const dia = fechaNegocio(acceso.fecha_hora_entrada);
+        return rango.desde <= dia && dia <= rango.hasta;
+      }
+    );
 
     const porCliente = new Map();
     for (const acceso of accesos) {
