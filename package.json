@@ -17,12 +17,21 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "db:check": "node scripts/verificar-conexion.js",
-    "test:completo": "jest --testPathIgnorePatterns=/node_modules/"
+    "test:completo": "jest --testPathIgnorePatterns=/node_modules/",
+    "seed:admin": "node scripts/seed-admin.js",
+    "test:postman": "node scripts/newman.js",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down"
   },
   "license": "UNLICENSED",
   "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
     "dotenv": "^18.0.9",
     "express": "^4.22.3",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1"
   },
   "devDependencies": {
