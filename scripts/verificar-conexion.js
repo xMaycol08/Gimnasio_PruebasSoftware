@@ -1,8 +1,9 @@
-// Uso: npm run db:check  (comprueba que el .env apunta a Supabase y que las 4 tablas existen)
-require('dotenv').config();
+// Uso: npm run db:check  (comprueba la conexión del .env, Supabase o Docker, y que las tablas existen)
+require('dotenv').config({ quiet: true });
 const db = require('../src/config/db');
 
-const TABLAS = ['cliente', 'membresia', 'pago', 'acceso'];
+// Parcial 2: también la tabla usuario (database/migraciones/002-usuario-admin.sql).
+const TABLAS = ['cliente', 'membresia', 'pago', 'acceso', 'usuario'];
 
 (async () => {
   try {
@@ -15,7 +16,7 @@ const TABLAS = ['cliente', 'membresia', 'pago', 'acceso'];
     console.warn('Conexión correcta.');
     console.warn(`Tablas encontradas: ${existentes.join(', ') || 'ninguna'}`);
     if (faltantes.length > 0) {
-      console.error(`Faltan tablas: ${faltantes.join(', ')}. Ejecuta database/schema.sql en Supabase.`);
+      console.error(`Faltan tablas: ${faltantes.join(', ')}. Ejecuta database/schema.sql y database/migraciones/002-usuario-admin.sql.`);
       process.exitCode = 1;
     }
   } catch (error) {
