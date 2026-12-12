@@ -6,7 +6,8 @@ import { ClienteService } from './cliente.service';
 import { ErrorApi } from '../../core/http/mensaje-error';
 import { API, CLIENTE_MAYCOL, CLIENTE_RUBEN } from '../../testing/datos';
 
-const { id_cliente: _id, ...DATOS_MAYCOL } = CLIENTE_MAYCOL;
+const { nombre, cedula, telefono, email } = CLIENTE_MAYCOL;
+const DATOS_MAYCOL = { nombre, cedula, telefono, email };
 
 describe('ClienteService', () => {
   let servicio: ClienteService;

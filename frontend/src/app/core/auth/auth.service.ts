@@ -63,17 +63,21 @@ export class AuthService {
 }
 
 function leerSesion(): Sesion | null {
-  let sesion: unknown = null;
-  try {
-    sesion = JSON.parse(sessionStorage.getItem(CLAVE_SESION) ?? 'null');
-  } catch {
-    sesion = null;
-  }
+  const sesion = leerJson(sessionStorage.getItem(CLAVE_SESION));
   if (esSesion(sesion) && Date.now() < sesion.expiraEn) {
     return sesion;
   }
   sessionStorage.removeItem(CLAVE_SESION);
   return null;
+}
+
+/** JSON guardado, o null si falta o está corrupto. */
+function leerJson(texto: string | null): unknown {
+  try {
+    return JSON.parse(texto ?? 'null');
+  } catch {
+    return null;
+  }
 }
 
 function esSesion(valor: unknown): valor is Sesion {

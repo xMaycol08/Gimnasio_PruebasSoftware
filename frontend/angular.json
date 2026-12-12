@@ -3,7 +3,8 @@
   "version": 1,
   "cli": {
     "packageManager": "npm",
-    "analytics": false
+    "analytics": false,
+    "schematicCollections": ["angular-eslint"]
   },
   "newProjectRoot": "projects",
   "projects": {
@@ -25,9 +26,7 @@
                 "input": "public"
               }
             ],
-            "styles": [
-              "src/styles.css"
-            ]
+            "styles": ["src/styles.css"]
           },
           "configurations": {
             "production": {
@@ -74,9 +73,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "coverageInclude": [
-              "src/app/**/*.ts"
-            ],
+            "coverageInclude": ["src/app/**/*.ts"],
             "coverageExclude": [
               "src/main.ts",
               "src/environments/**",
@@ -85,17 +82,19 @@
               "src/app/app.routes.ts",
               "src/**/*.spec.ts"
             ],
-            "coverageReporters": [
-              "html",
-              "lcov",
-              "text-summary"
-            ],
+            "coverageReporters": ["html", "lcov", "text-summary"],
             "coverageThresholds": {
               "statements": 90,
               "branches": 90,
               "functions": 90,
               "lines": 90
             }
+          }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
           }
         }
       }
