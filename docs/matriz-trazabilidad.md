@@ -1,6 +1,8 @@
 # Matriz de trazabilidad: segundo parcial
 
-Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](plan-pruebas-parcial-2.md), sección 3), la herramienta, el archivo donde está o estará la prueba y su estado al 2026-12-12 (fase 2 cerrada sobre el commit `aec54f8`).
+Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](plan-pruebas-parcial-2.md), sección 3), la herramienta, el archivo donde está o estará la prueba y su estado al 2026-12-12 (fase 2 cerrada sobre el commit `aec54f8`; fase 3, front base con clientes y membresías, cerrada después).
+
+- **Existe (Vitest)**: la prueba está en `frontend/src/app/` y corre con `cd frontend; npm run test:cov`.
 
 - **Existe**: la prueba está en `tests/` y corre con `npm test` (o en `docs/postman/` y corre con `npm run test:postman`).
 - **Pendiente (Fn)**: se escribe en la fase *n* de la hoja de ruta.
@@ -22,7 +24,8 @@ Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](
 | RF-AUTH-02 | E04 | CP-AUTH-05, 06, 08 | Postman / newman | `docs/postman/00-base.postman_collection.json` (las 7 colecciones envían el Bearer) | Existe |
 | RF-AUTH-04 Límite de intentos fallidos de login | E03 | CP-AUTH-09 | Jest + Supertest | `tests/seguridad/rate-limit.test.js` | Existe |
 | RF-AUTH-02 | E04 a E25 | CP-AUTH-05 (escaneo sin token) | ZAP | `pruebas/zap/openapi.json` | Pendiente (F8) |
-| RF-AUTH-03 El front guarda la sesión, adjunta el token y protege las rutas | — | CP-AUTH-11 a 16 | Vitest | `features/auth/login/login.spec.ts`, `core/auth/auth.service.spec.ts`, `core/auth/auth.interceptor.spec.ts`, `core/auth/auth.guard.spec.ts` | Pendiente (F4) |
+| RF-AUTH-03 El front guarda la sesión, adjunta el token y protege las rutas | — | CP-AUTH-11 a 16 | Vitest | `features/auth/login/login.spec.ts`, `core/auth/auth.service.spec.ts`, `core/auth/auth.interceptor.spec.ts`, `core/auth/auth.guard.spec.ts`, `app.spec.ts` (rutas reales con guards) | Existe (F3) |
+| RF-AUTH-03 | E03 a E13 | Traducción de 400/401/404/409/413/422/429/5xx a mensajes en español | Vitest | `core/http/mensaje-error.spec.ts`, `core/http/api.service.spec.ts` | Existe (F3) |
 | RF-AUTH-03 | E03 | CP-AUTH-16, 17, 18 | Playwright | `01-login.spec.ts` | Pendiente (F6) |
 
 ### Clientes
@@ -31,16 +34,18 @@ Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](
 |---|---|---|---|---|---|
 | RF-CLI-01 Registrar cliente con nombre, cédula ecuatoriana, teléfono opcional y correo | E06 | CP-CLI-05, 06, 07, 11, 12, 13 | Jest | `tests/cliente/cliente.validaciones.test.js`, `tests/cliente/cliente.router.test.js` | Existe |
 | RF-CLI-01 | E06 | CP-CLI-08, 09, 10 (provincia, tercer dígito, prefijo 30) | Jest | `tests/cliente/cliente.validaciones.test.js` | Pendiente (F3) |
-| RF-CLI-01 | E06 | CP-CLI-22, 23 | Vitest | `shared/validadores/cedula.validator.spec.ts`, `features/clientes/cliente-form/cliente-form.spec.ts` | Pendiente (F5) |
+| RF-CLI-01 | E06 | CP-CLI-05, 06, 07, 08, 09, 10, 11, 12, 13, 22, 23 | Vitest | `shared/validadores/cedula.validator.spec.ts`, `correo.validator.spec.ts`, `telefono.validator.spec.ts`, `texto.validator.spec.ts`, `features/clientes/cliente.service.spec.ts`, `features/clientes/cliente-form/cliente-form.spec.ts` | Existe (F3) |
 | RF-CLI-01 | E06 | CP-CLI-05 | JMeter | `pruebas/jmeter/gimnasio.jmx` | Pendiente (F7) |
 | RF-CLI-02 No se repiten cédula ni correo (sin distinguir mayúsculas) | E06, E07 | CP-CLI-14, 15, 17 | Jest | `tests/cliente/cliente.servicio.test.js`, `tests/cliente/cliente.repositorio.test.js`, `tests/integracion/flujo.integracion.test.js` | Existe |
 | RF-CLI-02 | E06 | CP-CLI-14 | Playwright | `05-flujo-errores.spec.ts` | Pendiente (F6) |
 | RF-CLI-03 Actualizar cliente | E07 | CP-CLI-16, 17, 18 | Jest | `tests/cliente/cliente.router.test.js`, `tests/cliente/cliente.servicio.test.js` | Existe |
-| RF-CLI-03 | E07 | CP-CLI-16 | Vitest / Playwright | `features/clientes/cliente-form/cliente-form.spec.ts` / `04-flujo-catalogo.spec.ts` | Pendiente (F5, F6) |
+| RF-CLI-03 | E07 | CP-CLI-16, 17, 18 | Vitest | `features/clientes/cliente.service.spec.ts`, `features/clientes/cliente-form/cliente-form.spec.ts` | Existe (F3) |
+| RF-CLI-03 | E07 | CP-CLI-16 | Playwright | `04-flujo-catalogo.spec.ts` | Pendiente (F6) |
 | RF-CLI-04 Consultar y listar clientes | E04, E05 | CP-CLI-01 a 04 | Jest | `tests/cliente/cliente.router.test.js`, `tests/cliente/cliente.servicio.test.js` | Existe |
-| RF-CLI-04 | E04 | CP-CLI-01 | Vitest | `features/clientes/cliente.service.spec.ts`, `features/clientes/clientes-lista/clientes-lista.spec.ts` | Pendiente (F5) |
+| RF-CLI-04 | E04, E05 | CP-CLI-01 (lista, búsqueda, carga, vacío y error) | Vitest | `features/clientes/cliente.service.spec.ts`, `features/clientes/clientes-lista/clientes-lista.spec.ts` | Existe (F3) |
 | RF-CLI-05 Eliminar cliente sin pagos ni accesos | E08 | CP-CLI-19, 20, 21 | Jest | `tests/cliente/cliente.router.test.js`, `tests/cliente/cliente.servicio.test.js` | Existe |
 | RF-CLI-05 | E08 | CP-CLI-20 (con FK real) | Jest + pg-mem | `tests/integracion/flujo.integracion.test.js` | Pendiente (F3) |
+| RF-CLI-05 | E08 | CP-CLI-19, 20 (con diálogo de confirmación) | Vitest | `features/clientes/cliente.service.spec.ts`, `features/clientes/clientes-lista/clientes-lista.spec.ts`, `shared/ui/dialogo-confirmacion/dialogo-confirmacion.spec.ts` | Existe (F3) |
 | RF-CLI-05 | E08 | CP-CLI-19, 20 | Playwright | `04-flujo-catalogo.spec.ts` | Pendiente (F6) |
 
 ### Membresías
@@ -49,11 +54,14 @@ Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](
 |---|---|---|---|---|---|
 | RF-MEM-01 Crear membresía con nombre único (1-30), precio > 0 y < 1 000 000, duración entera > 0 | E09 | CP-MEM-01, 02, 05, 06, 07 | Jest | `tests/membresia/membresia.validaciones.test.js`, `tests/membresia/membresia.router.test.js`, `tests/membresia/membresia.servicio.recuperados.test.js` | Existe |
 | RF-MEM-01 | E09 | CP-MEM-03, 04 y límites faltantes de 05/06 | Jest | `tests/membresia/membresia.validaciones.test.js` | Pendiente (F3) |
-| RF-MEM-01 | E09 | CP-MEM-01, 15 | Vitest / Playwright | `features/membresias/membresia-form/membresia-form.spec.ts` / `04-flujo-catalogo.spec.ts` | Pendiente (F5, F6) |
+| RF-MEM-01 | E09 | CP-MEM-01, 02, 03, 04, 05, 06, 07, 15 | Vitest | `shared/validadores/numero.validator.spec.ts`, `texto.validator.spec.ts`, `features/membresias/membresia.service.spec.ts`, `features/membresias/membresia-form/membresia-form.spec.ts` | Existe (F3) |
+| RF-MEM-01 | E09 | CP-MEM-01, 15 | Playwright | `04-flujo-catalogo.spec.ts` | Pendiente (F6) |
 | RF-MEM-02 Consultar y listar membresías | E10, E11 | CP-MEM-08, 09, 10 | Jest | `tests/membresia/membresia.router.test.js`, `tests/membresia/membresia.router.recuperados.test.js` | Existe |
-| RF-MEM-02 | E10 | CP-MEM-08 | Vitest | `features/membresias/membresia.service.spec.ts` | Pendiente (F5) |
+| RF-MEM-02 | E10, E11 | CP-MEM-08 | Vitest | `features/membresias/membresia.service.spec.ts`, `features/membresias/membresias-lista/membresias-lista.spec.ts` | Existe (F3) |
+| RF-MEM-03 | E12 | CP-MEM-11, 12 | Vitest | `features/membresias/membresia.service.spec.ts`, `features/membresias/membresia-form/membresia-form.spec.ts` | Existe (F3) |
 | RF-MEM-03 Actualizar membresía | E12 | CP-MEM-11, 12 | Jest | `tests/membresia/membresia.router.recuperados.test.js`, `tests/membresia/membresia.servicio.test.js` | Existe |
 | RF-MEM-04 Eliminar membresía sin pagos | E13 | CP-MEM-13, 14 | Jest | `tests/membresia/membresia.router.test.js`, `tests/membresia/membresia.servicio.test.js` | Existe |
+| RF-MEM-04 | E13 | CP-MEM-13, 14 | Vitest | `features/membresias/membresia.service.spec.ts`, `features/membresias/membresias-lista/membresias-lista.spec.ts` | Existe (F3) |
 | RF-MEM-04 | E13 | CP-MEM-14 | Playwright | `04-flujo-catalogo.spec.ts` | Pendiente (F6) |
 
 ### Pagos
@@ -99,7 +107,7 @@ Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](
 | Requisito | Casos | Herramienta | Archivo | Estado |
 |---|---|---|---|---|
 | RNF-COB-01 Cobertura del back ≥ 90 % | todos los UB e IB | Jest `--coverage` | `jest.config.js` (umbral 90 % ya configurado) | Existe (mantener en F3) |
-| RNF-COB-02 Cobertura del front ≥ 90 % | todos los UF | Vitest (builder de Angular) | `frontend/angular.json` (umbrales) | Pendiente (F4) |
+| RNF-COB-02 Cobertura del front ≥ 90 % | todos los UF | Vitest (builder de Angular) | `frontend/angular.json` (umbrales 90 % en las 4 métricas) | Existe (F3): 249 pruebas, 100 % en statements, branches, functions y lines |
 | RNF-CAL-01 Quality gate de SonarQube en OK | — | SonarQube | `sonar-project.properties` (agregar `frontend/src`) | Existe para el back · front pendiente (F8) |
 | RNF-REN-01 Carga: 50 usuarios, error 0 %, p95 dentro del umbral | sección 5 del plan | JMeter | `pruebas/jmeter/gimnasio.jmx`, `pruebas/jmeter/reportes/carga/` | Pendiente (F7) |
 | RNF-REN-02 Estrés: punto de quiebre documentado y recuperación | sección 5 del plan | JMeter | `pruebas/jmeter/reportes/estres-*/` | Pendiente (F7) |
@@ -118,17 +126,17 @@ Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](
 |---|---|---|---|---|---|---|---|---|
 | E01 `GET /health` | RF-SYS-01 | CP-SYS-01 | CP-SYS-04 | Existe | — | — | Pendiente | Pendiente |
 | E02 `GET /health/db` | RF-SYS-01 | CP-SYS-02 | CP-SYS-03 | Existe | — | — | — | Pendiente |
-| E03 `POST /api/auth/login` | RF-AUTH-01 | CP-AUTH-01 | CP-AUTH-02 a 04, 09 | Existe | Pendiente | Pendiente | Pendiente | Pendiente |
-| E04 `GET /api/clientes` | RF-CLI-04 | CP-CLI-01 | CP-AUTH-05 | Existe | Pendiente | Pendiente | — | Pendiente |
-| E05 `GET /api/clientes/:id` | RF-CLI-04 | CP-CLI-02 | CP-CLI-03, 04 | Existe | — | — | Pendiente | Pendiente |
-| E06 `POST /api/clientes` | RF-CLI-01, 02 | CP-CLI-05 | CP-CLI-06 a 15 | Existe (08-10 pendientes) | Pendiente | Pendiente | Pendiente | Pendiente |
-| E07 `PUT /api/clientes/:id` | RF-CLI-03 | CP-CLI-16 | CP-CLI-17, 18 | Existe | Pendiente | Pendiente | — | Pendiente |
-| E08 `DELETE /api/clientes/:id` | RF-CLI-05 | CP-CLI-19 | CP-CLI-20, 21 | Existe | Pendiente | Pendiente | — | Pendiente |
-| E09 `POST /api/membresias` | RF-MEM-01 | CP-MEM-01 | CP-MEM-02 a 07 | Existe (03, 04 pendientes) | Pendiente | Pendiente | — | Pendiente |
-| E10 `GET /api/membresias` | RF-MEM-02 | CP-MEM-08 | CP-AUTH-05 | Existe | Pendiente | Pendiente | — | Pendiente |
-| E11 `GET /api/membresias/:id` | RF-MEM-02 | CP-MEM-09 | CP-MEM-10 | Existe | — | — | — | Pendiente |
-| E12 `PUT /api/membresias/:id` | RF-MEM-03 | CP-MEM-11 | CP-MEM-12 | Existe | Pendiente | Pendiente | — | Pendiente |
-| E13 `DELETE /api/membresias/:id` | RF-MEM-04 | CP-MEM-13 | CP-MEM-14 | Existe | Pendiente | Pendiente | — | Pendiente |
+| E03 `POST /api/auth/login` | RF-AUTH-01 | CP-AUTH-01 | CP-AUTH-02 a 04, 09 | Existe | Existe (F3) | Pendiente | Pendiente | Pendiente |
+| E04 `GET /api/clientes` | RF-CLI-04 | CP-CLI-01 | CP-AUTH-05 | Existe | Existe (F3) | Pendiente | — | Pendiente |
+| E05 `GET /api/clientes/:id` | RF-CLI-04 | CP-CLI-02 | CP-CLI-03, 04 | Existe | Existe (F3) | — | Pendiente | Pendiente |
+| E06 `POST /api/clientes` | RF-CLI-01, 02 | CP-CLI-05 | CP-CLI-06 a 15 | Existe (08-10 pendientes) | Existe (F3) | Pendiente | Pendiente | Pendiente |
+| E07 `PUT /api/clientes/:id` | RF-CLI-03 | CP-CLI-16 | CP-CLI-17, 18 | Existe | Existe (F3) | Pendiente | — | Pendiente |
+| E08 `DELETE /api/clientes/:id` | RF-CLI-05 | CP-CLI-19 | CP-CLI-20, 21 | Existe | Existe (F3) | Pendiente | — | Pendiente |
+| E09 `POST /api/membresias` | RF-MEM-01 | CP-MEM-01 | CP-MEM-02 a 07 | Existe (03, 04 pendientes) | Existe (F3) | Pendiente | — | Pendiente |
+| E10 `GET /api/membresias` | RF-MEM-02 | CP-MEM-08 | CP-AUTH-05 | Existe | Existe (F3) | Pendiente | — | Pendiente |
+| E11 `GET /api/membresias/:id` | RF-MEM-02 | CP-MEM-09 | CP-MEM-10 | Existe | Existe (F3) | — | — | Pendiente |
+| E12 `PUT /api/membresias/:id` | RF-MEM-03 | CP-MEM-11 | CP-MEM-12 | Existe | Existe (F3) | Pendiente | — | Pendiente |
+| E13 `DELETE /api/membresias/:id` | RF-MEM-04 | CP-MEM-13 | CP-MEM-14 | Existe | Existe (F3) | Pendiente | — | Pendiente |
 | E14 `POST /api/pagos` | RF-PAG-01, 02 | CP-PAG-01 | CP-PAG-04 a 07 | Existe | Pendiente | Pendiente | Pendiente | Pendiente |
 | E15 `GET /api/pagos` | RF-PAG-04 | CP-PAG-08 | CP-PAG-08 | Existe | Pendiente | — | — | Pendiente |
 | E16 `GET /api/pagos/vigencia/:idCliente` | RF-PAG-05 | CP-PAG-10 | CP-PAG-11 | Existe | Pendiente | Pendiente | — | Pendiente |

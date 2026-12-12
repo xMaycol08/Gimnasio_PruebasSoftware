@@ -4,6 +4,8 @@ Paso a paso para repetir, verificar y exponer el trabajo del segundo parcial en 
 
 > **Secretos:** esta guía nunca muestra valores reales. Donde aparece `***`, va un valor que solo existe en tu `.env` local, que no se sube a Git.
 
+Fases: [2 (back)](#fase-2-back-end-con-jwt-seguridad-y-postgresql-en-docker) · [3 (front)](#fase-3-front-end-angular-con-vitest-tdd)
+
 Documentos relacionados: [`plan-pruebas-parcial-2.md`](plan-pruebas-parcial-2.md) · [`matriz-trazabilidad.md`](matriz-trazabilidad.md) · [`estrategia-tdd-front.md`](estrategia-tdd-front.md)
 
 ---
@@ -227,9 +229,172 @@ Resultados de referencia (2026-12-12):
 
 ---
 
-## Fase 3 en adelante
+## Fase 3: front-end Angular con Vitest (TDD)
 
-### Front-end Angular con Vitest (TDD)
+Login JWT, layout, clientes y membresías en `frontend/`, conectado a la API real. Pagos, accesos y reportes aparecen en el menú como *Próximamente* (fase 4).
+
+### 1. Requisitos
+
+| Herramienta | Versión probada | Para qué |
+|---|---|---|
+| Node.js / npm | 24.22.2 / 11.19.1 (Angular 22 pide Node ≥ 20.19) | compilar y probar el front |
+| Angular CLI | 22.3.1 (local en `frontend/node_modules`, no hace falta instalarlo global) | `ng serve`, `ng test`, `ng build` |
+| Vitest | 5.1.2 + `@vitest/coverage-v8` 5.1.2, entorno jsdom | pruebas unitarias y cobertura |
+| Back de la fase 2 | PostgreSQL en Docker (5433) + API en el puerto 3000 | datos reales |
+
+Dependencias del front (solo en `frontend/package.json`): las de Angular 22, `rxjs`, `vitest`, `jsdom` y `@vitest/coverage-v8`. Sin librerías de UI: CSS propio con variables en `frontend/src/styles.css`.
+
+### 2. Instalar
+
+```powershell
+cd frontend
+npm ci
+```
+
+`frontend/node_modules`, `frontend/dist`, `frontend/.angular` y `frontend/coverage` están en `.gitignore`, en los `ignores` de `eslint.config.js` y en `sonar.exclusions`.
+
+### 3. URL de la API
+
+`frontend/src/environments/environment.development.ts` (usado por `ng serve`) y `environment.ts` (build de producción) apuntan a `http://localhost:3000/api`. Si el back corre en otro puerto, cambia `apiUrl` ahí **y** recuerda que el back solo acepta el origen `http://localhost:4200` (`CORS_ORIGIN`), así que el front debe servirse en ese puerto.
+
+### 4. Arrancar back y front para verlo en el navegador
+
+Terminal 1 (raíz del repo):
+
+```powershell
+docker compose up -d postgres        # si no está "healthy"
+npm run seed:admin                   # lee ADMIN_EMAIL y ADMIN_PASSWORD del .env
+npm run dev                          # API en http://localhost:3000
+```
+
+Terminal 2:
+
+```powershell
+cd frontend
+npm start                            # ng serve → http://localhost:4200
+```
+
+Abre `http://localhost:4200`: sin sesión redirige a `/login`. Entra con el correo y la contraseña del admin de tu `.env` (`***`).
+
+### 5. Estructura
+
+```
+frontend/src/app/
+├── app.ts · app.config.ts · app.routes.ts     rutas con lazy loading y guards
+├── core/
+│   ├── auth/       auth.service (signals, sessionStorage, 1 h) · auth.interceptor · auth.guard
+│   ├── http/       api.service (cliente tipado) · recurso.service (CRUD común) · mensaje-error (400…500 → español)
+│   └── notificaciones/  notificacion.service (mensajes de éxito)
+├── layout/shell/   barra lateral, cabecera con usuario y Cerrar sesión
+├── shared/         modelos · validadores (cédula, correo, teléfono, texto, número) · utilidades · ui/dialogo-confirmacion
+├── features/       auth/login · clientes (servicio, lista, formulario) · membresias (servicio, lista, formulario)
+└── testing/        datos.ts y dom.ts (solo pruebas)
+```
+
+Decisiones:
+- **Sesión**: el token va en `sessionStorage` (clave `gimnasio.sesion`) con su vencimiento (`expiresIn` del back, 1 h). Al vencer, `token()` cierra la sesión; el guard y el interceptor dejan de enviarlo.
+- **Interceptor**: agrega `Authorization: Bearer` solo a URL que empiezan por `apiUrl`. Ante un 401 de la API (salvo el del propio login) cierra sesión y navega a `/login?motivo=sesion-expirada`.
+- **Errores**: `ApiService` convierte todo error en `ErrorApi { estado, message }`. Para 400/404/409/422 muestra el mensaje del back; 401, 413, 429, 5xx y sin conexión tienen textos fijos (nunca se muestra el detalle de un 500). El login muestra siempre `Credenciales inválidas` ante un 401.
+- **Validaciones**: copian las reglas y mensajes del back (`src/modules/cliente/cliente.validaciones.js`, `src/modules/membresia/membresia.validaciones.js`, `src/modules/auth/auth.validaciones.js`) con los mismos datos de prueba.
+- **Eliminar**: diálogo propio (`role="alertdialog"`), no `window.confirm`, para que Playwright lo pueda usar.
+- **`data-testid`** estables para la fase 5: `campo-<campo>`, `error-<campo>`, `boton-guardar`, `boton-cancelar`, `boton-ingresar`, `boton-nuevo-cliente`, `boton-nueva-membresia`, `boton-editar-<id>`, `boton-eliminar-<id>`, `boton-confirmar`, `fila-cliente-<id>`, `fila-membresia-<id>`, `tabla-clientes`, `tabla-membresias`, `campo-buscar`, `mensaje-error`, `mensaje-exito`, `estado-cargando`, `estado-vacio`, `boton-cerrar-sesion`, `usuario-actual`, `nav-<modulo>`.
+
+### 6. Pruebas con Vitest
+
+```powershell
+cd frontend
+npm test                             # ng test en modo watch (ciclo TDD)
+npm run test:cov                     # ng test --coverage --watch=false
+npx ng test --watch=false --include="src/app/features/clientes/**/*.spec.ts"   # solo un módulo
+```
+
+Umbral en `frontend/angular.json` (`test.options.coverageThresholds`): **90 %** en statements, branches, functions y lines; si alguna baja, el comando termina con error.
+
+Archivos excluidos de la cobertura (`coverageExclude`), todos generados, de configuración o solo de pruebas:
+
+| Archivo | Motivo |
+|---|---|
+| `src/main.ts` | arranque generado por Angular |
+| `src/environments/**` | configuración por entorno |
+| `src/app/app.config.ts` | proveedores (router, HttpClient, interceptor) |
+| `src/app/app.routes.ts` | tabla de rutas (igual se prueba en `app.spec.ts` con `RouterTestingHarness`) |
+| `src/app/testing/**` | datos y helpers de prueba |
+| `src/**/*.spec.ts` | las propias pruebas |
+
+### 7. Reporte HTML de cobertura
+
+```powershell
+cd frontend
+npm run test:cov
+start coverage\frontend\index.html
+```
+
+`coverage/frontend/lcov.info` queda listo para SonarQube (integración completa en la fase 7).
+
+### 8. Compilar
+
+```powershell
+cd frontend
+npx ng build                         # dist/frontend, sin errores ni avisos de presupuesto
+```
+
+### 9. Prueba real contra el back (`curl.exe` con el origen del front)
+
+Con la API arriba, todas las peticiones llevan `-H "Origin: http://localhost:4200"` y la respuesta debe traer `Access-Control-Allow-Origin: http://localhost:4200`:
+
+```powershell
+$api = 'http://localhost:3000'; $o = 'Origin: http://localhost:4200'
+curl.exe -i -X OPTIONS "$api/api/clientes" -H $o -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: authorization,content-type"
+# 204, Access-Control-Allow-Origin: http://localhost:4200 y Allow-Headers con Authorization
+
+$login = Join-Path $env:TEMP 'login-gimnasio.json'
+@{ email = Read-Host 'Correo del admin'; password = Read-Host 'Contraseña del admin' } | ConvertTo-Json | Set-Content -Encoding utf8 $login
+$token = (curl.exe -s -X POST "$api/api/auth/login" -H $o -H "Content-Type: application/json" --data "@$login" | ConvertFrom-Json).token
+Remove-Item $login
+
+curl.exe -i "$api/api/clientes" -H $o -H "Authorization: Bearer $token"      # 200
+curl.exe -i "$api/api/membresias" -H $o -H "Authorization: Bearer $token"    # 200
+```
+
+Resultado de referencia (2026-12-12, API contra Docker): 16/16 pasos correctos: preflight 204, login 200 (`expiresIn: 3600`), clave mala 401, sin token 401, listar clientes 200, crear cliente 201 (correo en minúsculas), cédula repetida 409, cédula inválida 400, editar 200, eliminar 204, crear membresía 201 (`" Prueba F3 … "` → `"prueba f3 …"`), nombre repetido en mayúsculas 409, listar 200, editar 200, eliminar 204 y origen ajeno sin `Access-Control-Allow-Origin`. Los registros de prueba se borraron al final.
+
+### 10. Resultados de referencia
+
+| Verificación | Resultado |
+|---|---|
+| `npm run test:cov` (front) | 23 archivos, **249 pruebas**, 0 fallos |
+| Cobertura del front | statements 100 % · branches 100 % · functions 100 % · lines 100 % |
+| `npx ng build` | sin errores ni avisos |
+| `npm run lint` (raíz) | 0 errores |
+| `npm test` (back) | 54 suites, 451 pruebas, 0 fallos |
+
+### 11. Qué mostrar en la exposición de la fase 3
+
+1. **TDD**: un ciclo en vivo con `npm test` en watch: escribir una prueba de `cedula.validator.spec.ts` (Red), ver el fallo, implementar (Green). Señalar los comentarios `// Arrange`, `// Act`, `// Assert` y los IDs `CP-*`.
+2. **Mismas reglas que el back, datos ficticios**: `testing/datos.ts` usa como clientes a los integrantes del equipo (Maycol Celi, Rubén Bustos, Andres Espinosa, Danny Tiupul) con datos de contacto **falsos**: cédulas inventadas (`0100000009`, `0200000008`, `3000000004`…), correos `@ejemplo.com` y teléfono `0990000001`. Cada cédula inválida falla por una sola regla (verificador, longitud, provincia 25/00, tercer dígito 6) y todas se comprobaron contra `validarCedula` del back, así que ambos lados aceptan y rechazan lo mismo.
+3. **Seguridad en el front**: `auth.interceptor.spec.ts` (Bearer solo hacia la API, 401 → logout) y `auth.guard.spec.ts`; en el navegador, DevTools → *Application* → *Session Storage* con `gimnasio.sesion`, y entrar a `/clientes` sin sesión redirige a `/login`.
+4. **Login**: botón deshabilitado con datos inválidos, mensajes bajo cada campo, `Credenciales inválidas` con clave mala (y, tras 10 fallos, el aviso de 429).
+5. **Clientes**: crear con cédula inválida (error en el campo), crear válido (mensaje de éxito), repetir la cédula (409 sin perder lo escrito), buscar «RUBEN» y encontrar a «Rubén Bustos» (sin tildes ni mayúsculas), editar y eliminar con el diálogo.
+6. **Membresías**: vista previa «Se guardará como …» en minúsculas, precio 0 rechazado, nombre repetido 409, eliminar.
+7. **Cobertura**: `npm run test:cov` con las 4 métricas y el reporte `coverage\frontend\index.html`; explicar la tabla de exclusiones (sección 6).
+8. **Conexión real**: la sección 9 con `curl.exe` mostrando `Access-Control-Allow-Origin: http://localhost:4200`.
+9. **Trazabilidad**: casos CP-AUTH-11 a 16 y los UF de clientes y membresías marcados como *Existe* en la matriz.
+
+### 12. Problemas frecuentes
+
+| Síntoma | Causa y solución |
+|---|---|
+| El front dice «No se pudo conectar con el servidor» | La API no está en `apiUrl` (puerto 3000) o no arrancó: revisa la terminal 1 |
+| Error de CORS en la consola del navegador | El front no está en `http://localhost:4200` o `CORS_ORIGIN` del `.env` es otro |
+| `Port 4200 is already in use` | Cierra el otro `ng serve`; con otro puerto el back rechaza el origen |
+| Vuelve a `/login` con «Tu sesión expiró» | Pasó 1 h o el token dejó de ser válido (por ejemplo, cambió `JWT_SECRET`) |
+| `npm run test:cov` falla con «Coverage for … does not meet threshold» | Alguna métrica bajó de 90 %: abre el reporte HTML y agrega la prueba que falta |
+
+---
+
+## Fases siguientes
+
+### Front: pagos, accesos y reportes (fase 4)
 _Pendiente._
 
 ### E2E con Playwright (Chromium y Firefox)

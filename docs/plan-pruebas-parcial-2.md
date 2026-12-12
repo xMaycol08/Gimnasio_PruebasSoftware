@@ -1,6 +1,6 @@
 # Plan de pruebas: segundo parcial
 
-Sistema de Gestión de Gimnasio / Control de Membresías. Rama `feat/parcial-2`. Fecha de elaboración: 2026-12-12. Actualizado al cerrar la fase 2 (auth JWT, seguridad y Docker).
+Sistema de Gestión de Gimnasio / Control de Membresías. Rama `feat/parcial-2`. Fecha de elaboración: 2026-12-12. Actualizado al cerrar la fase 2 (auth JWT, seguridad y Docker) y la fase 3 (front Angular base: login, layout, clientes y membresías con Vitest; 249 pruebas, 100 % de cobertura).
 
 Documentos relacionados:
 - [`matriz-trazabilidad.md`](matriz-trazabilidad.md): requisito → caso → herramienta → archivo → estado.
@@ -130,12 +130,12 @@ Comportamientos transversales: JSON mal formado → 400 (`entity.parse.failed`);
 | CP-AUTH-08 | Token válido da acceso | VÁLIDO | `Bearer <token>` | 200 en `GET /api/clientes` | IB | Existe `tests/auth/auth.middleware.test.js`, `tests/integracion/auth.integracion.test.js`, Postman `00-base` |
 | CP-AUTH-09 | Límite de intentos de login | ERRÓNEO | 11 logins fallidos en 1 min desde la misma IP (`RATE_LIMIT_LOGIN_MAX=10`, configurable) | 429 en el 11.º con `Retry-After`; con `RATE_LIMIT_ENABLED=false` nunca 429 | IB, ZAP | Existe `tests/seguridad/rate-limit.test.js` · ZAP pendiente (F8) |
 | CP-AUTH-10 | La contraseña se guarda con hash | VÁLIDO | Semilla del admin | La columna guarda un hash bcrypt, nunca el texto plano | UB | Existe `tests/auth/auth.semilla.test.js`, `tests/integracion/auth.integracion.test.js` |
-| CP-AUTH-11 | Formulario de login: validaciones | ERRÓNEO | correo vacío o mal formado, contraseña vacía | Botón deshabilitado y mensajes bajo cada campo | UF | Pendiente (F4) `frontend/src/app/features/auth/login/login.spec.ts` |
-| CP-AUTH-12 | Login guarda el token y navega | VÁLIDO | respuesta 200 simulada | `AuthService` guarda el token y navega a `/clientes` | UF | Pendiente (F4) `auth.service.spec.ts`, `login.spec.ts` |
-| CP-AUTH-13 | Login muestra el error del servidor | ERRÓNEO | respuesta 401 simulada | Mensaje `Credenciales inválidas`, sigue en `/login` | UF | Pendiente (F4) |
-| CP-AUTH-14 | Interceptor agrega el Bearer | VÁLIDO | petición a `/api/*` con sesión | Cabecera `Authorization: Bearer <token>`; no la agrega fuera de la API | UF | Pendiente (F4) `auth.interceptor.spec.ts` |
-| CP-AUTH-15 | Interceptor ante 401 | ERRÓNEO | respuesta 401 simulada | Cierra la sesión y redirige a `/login` | UF | Pendiente (F4) |
-| CP-AUTH-16 | Guard de rutas | ERRÓNEO / VÁLIDO | ir a `/clientes` sin sesión / con sesión | Redirige a `/login` / deja pasar | UF, E2E | Pendiente (F4, F6) `auth.guard.spec.ts`, `e2e/tests/01-login.spec.ts` |
+| CP-AUTH-11 | Formulario de login: validaciones | ERRÓNEO | correo vacío o mal formado, contraseña vacía | Botón deshabilitado y mensajes bajo cada campo | UF | Existe (F3) `frontend/src/app/features/auth/login/login.spec.ts` |
+| CP-AUTH-12 | Login guarda el token y navega | VÁLIDO | respuesta 200 simulada | `AuthService` guarda el token y navega a `/clientes` | UF | Existe (F3) `core/auth/auth.service.spec.ts`, `features/auth/login/login.spec.ts` |
+| CP-AUTH-13 | Login muestra el error del servidor | ERRÓNEO | respuesta 401 simulada | Mensaje `Credenciales inválidas`, sigue en `/login` | UF | Existe (F3) `features/auth/login/login.spec.ts` (también 429) |
+| CP-AUTH-14 | Interceptor agrega el Bearer | VÁLIDO | petición a `/api/*` con sesión | Cabecera `Authorization: Bearer <token>`; no la agrega fuera de la API | UF | Existe (F3) `core/auth/auth.interceptor.spec.ts` |
+| CP-AUTH-15 | Interceptor ante 401 | ERRÓNEO | respuesta 401 simulada | Cierra la sesión y redirige a `/login` | UF | Existe (F3) `core/auth/auth.interceptor.spec.ts` |
+| CP-AUTH-16 | Guard de rutas | ERRÓNEO / VÁLIDO | ir a `/clientes` sin sesión / con sesión | Redirige a `/login` / deja pasar | UF, E2E | UF existe (F3) `core/auth/auth.guard.spec.ts`, `app.spec.ts` · E2E pendiente (F6) `e2e/tests/01-login.spec.ts` |
 | CP-AUTH-17 | Login E2E correcto y logout | FLUJO | credenciales del admin semilla | Entra al panel; al salir vuelve a `/login` y no puede regresar con "atrás" | E2E | Pendiente (F6) |
 | CP-AUTH-18 | Login E2E con credenciales malas | ERRÓNEO | contraseña incorrecta | Mensaje de error visible, sin token en `localStorage`/`sessionStorage` | E2E | Pendiente (F6) |
 
@@ -143,49 +143,49 @@ Comportamientos transversales: JSON mal formado → 400 (`entity.parse.failed`);
 
 | ID | Descripción | Tipo | Entrada | Resultado esperado | Nivel | Estado |
 |---|---|---|---|---|---|---|
-| CP-CLI-01 | Listar clientes | VÁLIDO | `GET /api/clientes` | 200 lista | IB, UF, E2E | Existe `tests/cliente/cliente.router.test.js`, `cliente.servicio.test.js` · UF/E2E pendientes (F5, F6) |
+| CP-CLI-01 | Listar clientes | VÁLIDO | `GET /api/clientes` | 200 lista | IB, UF, E2E | Existe `tests/cliente/cliente.router.test.js`, `cliente.servicio.test.js` · UF existe (F3) `features/clientes/cliente.service.spec.ts`, `clientes-lista.spec.ts` · E2E pendiente (F6) |
 | CP-CLI-02 | Consultar cliente existente | VÁLIDO | `GET /api/clientes/1` | 200 cliente | IB | Existe `cliente.router.test.js` |
 | CP-CLI-03 | Id inválido | ERRÓNEO | `abc`, `0`, `-1`, `1.5` | 400 | IB | Existe `cliente.router.test.js` (`test.each`), `flujo.integracion.test.js` (paso 9) |
 | CP-CLI-04 | Cliente inexistente | ERRÓNEO | `GET /api/clientes/9999` | 404 | UB, IB | Existe `cliente.router.test.js`, `cliente.servicio.test.js` |
-| CP-CLI-05 | Crear cliente válido | VÁLIDO | `{nombre: "Ana Pérez", cedula: "1710034065", telefono: "0999999999", email: "Ana@Mail.com"}` | 201; email guardado en minúsculas | UB, IB, UF, E2E, JM | Existe `cliente.router.test.js`, `cliente.validaciones.test.js`, `flujo.integracion.test.js` · UF/E2E/JM pendientes |
-| CP-CLI-06 | Cédula con longitud distinta de 10 o con letras | ERRÓNEO | `171003406`, `17100340651`, `17100340AB` | 400 `La cédula debe tener 10 dígitos` | UB, UF | Existe `cliente.validaciones.test.js` · UF pendiente (F5) |
-| CP-CLI-07 | Dígito verificador incorrecto | ERRÓNEO | `1710034064` | 400 `La cédula no es válida` | UB, UF, E2E | Existe `cliente.validaciones.test.js` · UF/E2E pendientes |
+| CP-CLI-05 | Crear cliente válido | VÁLIDO | `{nombre: "Ana Pérez", cedula: "1710034065", telefono: "0999999999", email: "Ana@Mail.com"}` | 201; email guardado en minúsculas | UB, IB, UF, E2E, JM | Existe `cliente.router.test.js`, `cliente.validaciones.test.js`, `flujo.integracion.test.js` · UF existe (F3) `cliente-form.spec.ts`, `cliente.service.spec.ts` · E2E/JM pendientes |
+| CP-CLI-06 | Cédula con longitud distinta de 10 o con letras | ERRÓNEO | `171003406`, `17100340651`, `17100340AB` | 400 `La cédula debe tener 10 dígitos` | UB, UF | Existe `cliente.validaciones.test.js` · UF existe (F3) `cedula.validator.spec.ts`, `cliente-form.spec.ts` |
+| CP-CLI-07 | Dígito verificador incorrecto | ERRÓNEO | `1710034064` | 400 `La cédula no es válida` | UB, UF, E2E | Existe `cliente.validaciones.test.js` · UF existe (F3) `cedula.validator.spec.ts`, `cliente-form.spec.ts` · E2E pendiente |
 | CP-CLI-08 | Provincia inválida | ERRÓNEO | `2510034065` (provincia 25), `0010034065` | 400 `La provincia de la cédula no es válida` | UB | **Pendiente** (F3): hoy no hay prueba explícita |
 | CP-CLI-09 | Tercer dígito ≥ 6 | ERRÓNEO | `1760034065` | 400 `El tercer dígito...` | UB | **Pendiente** (F3) |
 | CP-CLI-10 | Provincia 30 (ecuatorianos en el exterior) | VÁLIDO | cédula válida con prefijo `30` | 201 | UB | **Pendiente** (F3) |
 | CP-CLI-11 | Teléfono fuera de rango | ERRÓNEO | 6 y 16 dígitos | 400 | UB | Existe `cliente.validaciones.test.js` (valores límite 6/7/15/16) |
-| CP-CLI-12 | Email inválido | ERRÓNEO | `sin-arroba`, `a@b`, 121 caracteres | 400 | UB, UF | Existe (sin arroba, sin dominio) · 121 caracteres pendiente |
-| CP-CLI-13 | Nombre vacío o > 100 | ERRÓNEO | `"   "`, 101 caracteres | 400 | UB, UF | Existe `cliente.validaciones.test.js` · UF pendiente |
+| CP-CLI-12 | Email inválido | ERRÓNEO | `sin-arroba`, `a@b`, 121 caracteres | 400 | UB, UF | Existe (sin arroba, sin dominio) · 121 caracteres: UF existe (F3) `correo.validator.spec.ts`, UB pendiente |
+| CP-CLI-13 | Nombre vacío o > 100 | ERRÓNEO | `"   "`, 101 caracteres | 400 | UB, UF | Existe `cliente.validaciones.test.js` · UF existe (F3) `texto.validator.spec.ts`, `cliente-form.spec.ts` |
 | CP-CLI-14 | Cédula repetida | ERRÓNEO | crear dos veces `1710034065` | 409 `La cédula ya está registrada` | UB, IB, E2E | Existe `cliente.servicio.test.js`, `cliente.router.test.js`, `flujo.integracion.test.js` (paso 2) · E2E pendiente |
 | CP-CLI-15 | Email repetido con otra capitalización | ERRÓNEO | `ana@mail.com` y luego `ANA@mail.com` | 409 | UB | Existe `cliente.servicio.test.js`, `cliente.repositorio.test.js` |
-| CP-CLI-16 | Actualizar cliente | VÁLIDO | `PUT /api/clientes/1` con datos válidos | 200 | IB, UF, E2E | Existe `cliente.router.test.js` · UF/E2E pendientes |
+| CP-CLI-16 | Actualizar cliente | VÁLIDO | `PUT /api/clientes/1` con datos válidos | 200 | IB, UF, E2E | Existe `cliente.router.test.js` · UF existe (F3) `cliente-form.spec.ts` · E2E pendiente |
 | CP-CLI-17 | Actualizar a cédula de otro cliente | ERRÓNEO | `PUT` con cédula ajena | 409 | UB | Existe `cliente.servicio.test.js` (duplicado) |
 | CP-CLI-18 | Actualizar inexistente | ERRÓNEO | `PUT /api/clientes/9999` | 404 | UB | Existe `cliente.servicio.test.js` |
-| CP-CLI-19 | Eliminar cliente sin dependencias | VÁLIDO | `DELETE /api/clientes/1` | 204 | IB, UF, E2E | Existe `cliente.router.test.js` · UF/E2E pendientes |
+| CP-CLI-19 | Eliminar cliente sin dependencias | VÁLIDO | `DELETE /api/clientes/1` | 204 | IB, UF, E2E | Existe `cliente.router.test.js` · UF existe (F3) `clientes-lista.spec.ts` · E2E pendiente |
 | CP-CLI-20 | Eliminar cliente con pagos o accesos | ERRÓNEO | `DELETE` de cliente con pago | 409 | UB, IB (pg-mem) | Existe `cliente.servicio.test.js` · IB pg-mem pendiente (F3) |
 | CP-CLI-21 | Eliminar inexistente | ERRÓNEO | `DELETE /api/clientes/9999` | 404 | UB | Existe `cliente.servicio.test.js` |
-| CP-CLI-22 | Formulario: validador de cédula del front | ERRÓNEO / VÁLIDO | mismos datos que CP-CLI-06 a 10 | El validador `cedulaEcuatoriana` replica la regla del back | UF | Pendiente (F5) `frontend/src/app/shared/validadores/cedula.validator.spec.ts` |
-| CP-CLI-23 | Formulario: muestra el 409 del back | ERRÓNEO | respuesta 409 simulada | Mensaje `La cédula ya está registrada` sin perder lo escrito | UF | Pendiente (F5) `cliente-form.spec.ts` |
+| CP-CLI-22 | Formulario: validador de cédula del front | ERRÓNEO / VÁLIDO | mismos datos que CP-CLI-06 a 10 | El validador `cedulaEcuatoriana` replica la regla del back | UF | Existe (F3) `frontend/src/app/shared/validadores/cedula.validator.spec.ts` (con cédulas ficticias comprobadas contra el back) |
+| CP-CLI-23 | Formulario: muestra el 409 del back | ERRÓNEO | respuesta 409 simulada | Mensaje `La cédula ya está registrada` sin perder lo escrito | UF | Existe (F3) `features/clientes/cliente-form/cliente-form.spec.ts` |
 
 ### 3.4 Membresías (CP-MEM)
 
 | ID | Descripción | Tipo | Entrada | Resultado esperado | Nivel | Estado |
 |---|---|---|---|---|---|---|
-| CP-MEM-01 | Crear membresía | VÁLIDO | `{nombre:" Mensual ", precio:30, duracion_dias:30}` | 201, nombre `mensual` | UB, IB, UF, E2E, JM | Existe `membresia.router.test.js`, `membresia.validaciones.test.js` · UF/E2E/JM pendientes |
+| CP-MEM-01 | Crear membresía | VÁLIDO | `{nombre:" Mensual ", precio:30, duracion_dias:30}` | 201, nombre `mensual` | UB, IB, UF, E2E, JM | Existe `membresia.router.test.js`, `membresia.validaciones.test.js` · UF existe (F3) `membresia-form.spec.ts` · E2E/JM pendientes |
 | CP-MEM-02 | Precio 0 o negativo | ERRÓNEO | `precio: 0`, `-5` | 400 | UB, IB | Existe `membresia.validaciones.test.js`, `membresia.router.test.js` |
 | CP-MEM-03 | Precio en el límite superior | ERRÓNEO / VÁLIDO | `1000000` / `999999.99` | 400 / 201 | UB | **Pendiente** (F3) |
-| CP-MEM-04 | Precio como texto | ERRÓNEO | `precio: "30"` | 400 | UB, UF | **Pendiente** (F3) |
+| CP-MEM-04 | Precio como texto | ERRÓNEO | `precio: "30"` | 400 | UB, UF | UF existe (F3) `numero.validator.spec.ts` · UB **pendiente** |
 | CP-MEM-05 | Duración no entera o ≤ 0 | ERRÓNEO | `1.5`, `0` | 400 | UB | Existe (decimal) · `0` pendiente |
-| CP-MEM-06 | Nombre vacío o > 30 | ERRÓNEO | `""`, 31 caracteres | 400 | UB, UF | Existe (vacío) · 31 caracteres pendiente |
+| CP-MEM-06 | Nombre vacío o > 30 | ERRÓNEO | `""`, 31 caracteres | 400 | UB, UF | Existe (vacío) · 31 caracteres: UF existe (F3) `membresia-form.spec.ts`, UB pendiente |
 | CP-MEM-07 | Nombre repetido (también con otra capitalización) | ERRÓNEO | `Mensual` y luego `MENSUAL` | 409 | UB, IB (pg-mem), E2E | Existe `membresia.servicio.recuperados.test.js`, `membresia.validaciones.test.js` (minúsculas) · IB/E2E pendientes |
-| CP-MEM-08 | Listar membresías | VÁLIDO | `GET /api/membresias` | 200 | IB, UF | Existe `membresia.router.test.js` · UF pendiente |
+| CP-MEM-08 | Listar membresías | VÁLIDO | `GET /api/membresias` | 200 | IB, UF | Existe `membresia.router.test.js` · UF existe (F3) `membresia.service.spec.ts`, `membresias-lista.spec.ts` |
 | CP-MEM-09 | Consultar por id | VÁLIDO | `GET /api/membresias/1` | 200 | IB | Existe `membresia.router.recuperados.test.js` |
 | CP-MEM-10 | Id inválido o inexistente | ERRÓNEO | `abc` / `9999` | 400 / 404 | IB | Existe `membresia.router.test.js` |
-| CP-MEM-11 | Actualizar | VÁLIDO | `PUT /api/membresias/1` | 200 | UB, IB, UF | Existe `membresia.router.recuperados.test.js` · UF pendiente |
+| CP-MEM-11 | Actualizar | VÁLIDO | `PUT /api/membresias/1` | 200 | UB, IB, UF | Existe `membresia.router.recuperados.test.js` · UF existe (F3) `membresia-form.spec.ts` |
 | CP-MEM-12 | Actualizar inexistente o a nombre repetido | ERRÓNEO | `PUT /9999` / nombre ajeno | 404 / 409 | UB | Existe `membresia.servicio.test.js` |
 | CP-MEM-13 | Eliminar sin pagos | VÁLIDO | `DELETE /api/membresias/1` | 204 | IB | Existe `membresia.router.test.js` |
 | CP-MEM-14 | Eliminar con pagos o inexistente | ERRÓNEO | `DELETE` con pago / `9999` | 409 / 404 | UB, IB | Existe `membresia.router.test.js`, `membresia.servicio.test.js` |
-| CP-MEM-15 | Pantalla de membresías | VÁLIDO / ERRÓNEO | crear, editar y eliminar desde el front; mostrar 409 | Tabla actualizada; mensaje de error | UF, E2E | Pendiente (F5, F6) |
+| CP-MEM-15 | Pantalla de membresías | VÁLIDO / ERRÓNEO | crear, editar y eliminar desde el front; mostrar 409 | Tabla actualizada; mensaje de error | UF, E2E | UF existe (F3) `membresias-lista.spec.ts`, `membresia-form.spec.ts` · E2E pendiente (F6) |
 
 ### 3.5 Pagos (CP-PAG)
 
