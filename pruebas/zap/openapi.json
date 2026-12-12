@@ -1,0 +1,1938 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "API del Sistema de Gestión de Gimnasio",
+    "version": "1.0.0",
+    "description": "API REST del gimnasio (Express 4 + PostgreSQL). Contrato extraído del código real de src/ (rutas en src/modules/*/*.router.js, validaciones en *.validaciones.js, errores en src/shared/manejadorErrores.js) para las pruebas de seguridad con OWASP ZAP 2.17.0 (fase 6). Todo /api/* exige un JWT (Authorization: Bearer) salvo POST /api/auth/login. Los ejemplos son datos inventados: cédulas válidas generadas y correos @ejemplo.com. La contraseña del ejemplo de login es falsa a propósito."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Back local con PostgreSQL de Docker (nunca Supabase)"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Sistema"
+    },
+    {
+      "name": "Autenticación"
+    },
+    {
+      "name": "Clientes"
+    },
+    {
+      "name": "Membresías"
+    },
+    {
+      "name": "Pagos"
+    },
+    {
+      "name": "Accesos"
+    },
+    {
+      "name": "Reportes"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "Sistema"
+        ],
+        "summary": "Estado de la API (E01)",
+        "operationId": "salud",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "API activa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Salud"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/db": {
+      "get": {
+        "tags": [
+          "Sistema"
+        ],
+        "summary": "Estado de la conexión a la base (E02)",
+        "operationId": "saludBaseDatos",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Base conectada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaludBaseDatos"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Iniciar sesión del administrador y obtener un JWT HS256 de 1 h (E03)",
+        "operationId": "login",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Credenciales"
+              },
+              "example": {
+                "email": "admin@gimnasio.local",
+                "password": "ClaveDeEjemplo123"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Token"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Correo o contraseña con formato inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "El correo electrónico no es válido"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales inválidas (mismo mensaje si el usuario no existe)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Credenciales inválidas"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/CuerpoGrande"
+          },
+          "429": {
+            "$ref": "#/components/responses/DemasiadasPeticiones"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      }
+    },
+    "/api/clientes": {
+      "get": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Listar clientes ordenados por id (E04)",
+        "operationId": "listarClientes",
+        "responses": {
+          "200": {
+            "description": "Lista de clientes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Cliente"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Registrar cliente (E06)",
+        "operationId": "crearCliente",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClienteEntrada"
+              },
+              "example": {
+                "nombre": "Maycol Celi",
+                "cedula": "1710034065",
+                "telefono": "0991234567",
+                "email": "zap.maycol.celi@ejemplo.com"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Cliente creado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cliente"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos o JSON mal formado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "La cédula no es válida"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "409": {
+            "description": "Cédula o correo ya registrados",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "La cédula ya está registrada"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/CuerpoGrande"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      }
+    },
+    "/api/clientes/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/IdCliente"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Obtener cliente por id (E05)",
+        "operationId": "obtenerCliente",
+        "responses": {
+          "200": {
+            "description": "Cliente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cliente"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/IdInvalido"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Actualizar cliente (E07)",
+        "operationId": "actualizarCliente",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClienteEntrada"
+              },
+              "example": {
+                "nombre": "Rubén Bustos",
+                "cedula": "0102030405",
+                "telefono": "0987654321",
+                "email": "zap.ruben.bustos@ejemplo.com"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cliente actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cliente"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/IdInvalido"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "409": {
+            "description": "Cédula o correo de otro cliente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "El correo electrónico ya está registrado"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/CuerpoGrande"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Clientes"
+        ],
+        "summary": "Eliminar cliente sin pagos ni accesos (E08)",
+        "operationId": "eliminarCliente",
+        "responses": {
+          "204": {
+            "description": "Eliminado"
+          },
+          "400": {
+            "$ref": "#/components/responses/IdInvalido"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "409": {
+            "description": "Tiene pagos o accesos registrados (FK 23503)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "No se puede eliminar el cliente porque tiene pagos o accesos asociados"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      }
+    },
+    "/api/membresias": {
+      "get": {
+        "tags": [
+          "Membresías"
+        ],
+        "summary": "Listar membresías (E10)",
+        "operationId": "listarMembresias",
+        "responses": {
+          "200": {
+            "description": "Lista de membresías",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Membresia"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Membresías"
+        ],
+        "summary": "Crear membresía; el nombre se guarda sin espacios y en minúsculas (E09)",
+        "operationId": "crearMembresia",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MembresiaEntrada"
+              },
+              "example": {
+                "nombre": "zap trimestral",
+                "precio": 75,
+                "duracion_dias": 90
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Membresía creada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Membresia"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "El precio debe ser mayor a 0 y menor a 1,000,000"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "409": {
+            "description": "Nombre repetido (23505)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "El nombre de la membresía ya existe"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/CuerpoGrande"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      }
+    },
+    "/api/membresias/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/IdMembresia"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Membresías"
+        ],
+        "summary": "Obtener membresía por id (E11)",
+        "operationId": "obtenerMembresia",
+        "responses": {
+          "200": {
+            "description": "Membresía",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Membresia"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/IdInvalido"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Membresías"
+        ],
+        "summary": "Actualizar membresía (E12)",
+        "operationId": "actualizarMembresia",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MembresiaEntrada"
+              },
+              "example": {
+                "nombre": "zap anual",
+                "precio": 250,
+                "duracion_dias": 365
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Membresía actualizada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Membresia"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/IdInvalido"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "409": {
+            "description": "Nombre repetido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "El nombre de la membresía ya existe"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/CuerpoGrande"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Membresías"
+        ],
+        "summary": "Eliminar membresía sin pagos (E13)",
+        "operationId": "eliminarMembresia",
+        "responses": {
+          "204": {
+            "description": "Eliminada"
+          },
+          "400": {
+            "$ref": "#/components/responses/IdInvalido"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "409": {
+            "description": "Tiene pagos registrados (FK 23503)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "No se puede eliminar la membresía porque ya tiene pagos registrados"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      }
+    },
+    "/api/pagos": {
+      "get": {
+        "tags": [
+          "Pagos"
+        ],
+        "summary": "Listar pagos (fecha descendente), opcionalmente de un cliente (E15)",
+        "operationId": "listarPagos",
+        "parameters": [
+          {
+            "name": "id_cliente",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de pagos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Pago"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/IdInvalido"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Pagos"
+        ],
+        "summary": "Registrar pago; calcula fecha_vencimiento con renovación anticipada (E14)",
+        "operationId": "registrarPago",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PagoEntrada"
+              },
+              "example": {
+                "id_cliente": 1,
+                "id_membresia": 1,
+                "fecha_pago": "2026-12-12",
+                "monto": 25
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Pago registrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pago"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "fecha_pago debe tener el formato YYYY-MM-DD"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "409": {
+            "description": "Pago duplicado (mismo cliente, membresía y fecha, no anulado)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Ya existe un pago de esa membresía para ese cliente en esa fecha"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/CuerpoGrande"
+          },
+          "422": {
+            "description": "El monto no coincide con el precio",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "El monto debe ser igual al precio de la membresía (25)"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      }
+    },
+    "/api/pagos/vigencia/{idCliente}": {
+      "get": {
+        "tags": [
+          "Pagos"
+        ],
+        "summary": "Vigencia de la membresía de un cliente en una fecha (E16)",
+        "operationId": "consultarVigencia",
+        "parameters": [
+          {
+            "name": "idCliente",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "fecha",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-12",
+            "description": "Por defecto, hoy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vigencia",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vigencia"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/IdInvalido"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      }
+    },
+    "/api/pagos/{id}": {
+      "get": {
+        "tags": [
+          "Pagos"
+        ],
+        "summary": "Obtener pago por id (E17)",
+        "operationId": "obtenerPago",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPago"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pago",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pago"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/IdInvalido"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      }
+    },
+    "/api/pagos/{id}/estado": {
+      "patch": {
+        "tags": [
+          "Pagos"
+        ],
+        "summary": "Cambiar estado: PENDIENTE→PAGADO|ANULADO, PAGADO→ANULADO (E18)",
+        "operationId": "cambiarEstadoPago",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdPago"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CambioEstado"
+              },
+              "example": {
+                "estado": "ANULADO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pago actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pago"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Estado inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "El estado debe ser uno de: PAGADO, PENDIENTE, ANULADO"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "413": {
+            "$ref": "#/components/responses/CuerpoGrande"
+          },
+          "422": {
+            "description": "Transición no permitida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "No se puede cambiar un pago de ANULADO a PAGADO"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      }
+    },
+    "/api/accesos/entrada": {
+      "post": {
+        "tags": [
+          "Accesos"
+        ],
+        "summary": "Registrar entrada con membresía vigente (E19)",
+        "operationId": "registrarEntrada",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccesoEntrada"
+              },
+              "example": {
+                "id_cliente": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Entrada registrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Acceso"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "id_cliente o fecha_hora inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "El id_cliente es obligatorio"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "409": {
+            "description": "Ya tiene una entrada abierta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "El cliente ya tiene una entrada abierta"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/CuerpoGrande"
+          },
+          "422": {
+            "description": "Membresía vencida o inexistente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Membresía vencida o inexistente"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      }
+    },
+    "/api/accesos/salida": {
+      "post": {
+        "tags": [
+          "Accesos"
+        ],
+        "summary": "Registrar salida y calcular la permanencia en minutos (E20)",
+        "operationId": "registrarSalida",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccesoEntrada"
+              },
+              "example": {
+                "id_cliente": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Salida registrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Acceso"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "El id_cliente es obligatorio"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "404": {
+            "$ref": "#/components/responses/NoEncontrado"
+          },
+          "409": {
+            "description": "Sin entrada abierta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "El cliente no tiene una entrada abierta"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/CuerpoGrande"
+          },
+          "422": {
+            "description": "Salida anterior a la entrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "La fecha y hora de salida no puede ser anterior a la de entrada"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      }
+    },
+    "/api/accesos/dentro": {
+      "get": {
+        "tags": [
+          "Accesos"
+        ],
+        "summary": "Clientes con una entrada abierta (E21)",
+        "operationId": "listarDentro",
+        "responses": {
+          "200": {
+            "description": "Clientes dentro",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccesoDentro"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      }
+    },
+    "/api/accesos": {
+      "get": {
+        "tags": [
+          "Accesos"
+        ],
+        "summary": "Historial de accesos, opcionalmente de un cliente (E22)",
+        "operationId": "listarAccesos",
+        "parameters": [
+          {
+            "name": "id_cliente",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Historial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Acceso"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/IdInvalido"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      }
+    },
+    "/api/reportes/vencimientos/por-vencer": {
+      "get": {
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Clientes cuya membresía vence en los próximos días (E23)",
+        "operationId": "reportePorVencer",
+        "parameters": [
+          {
+            "name": "dias",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365,
+              "default": 7
+            },
+            "example": 7
+          },
+          {
+            "name": "fecha",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-12"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reporte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportePorVencer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "dias debe ser un entero entre 1 y 365"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      }
+    },
+    "/api/reportes/vencimientos/morosos": {
+      "get": {
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Clientes sin membresía pagada vigente, con motivo (E24)",
+        "operationId": "reporteMorosos",
+        "parameters": [
+          {
+            "name": "fecha",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-12"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reporte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReporteMorosos"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Fecha inválida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "fecha debe tener el formato YYYY-MM-DD y ser una fecha válida"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      }
+    },
+    "/api/reportes/asistencia": {
+      "get": {
+        "tags": [
+          "Reportes"
+        ],
+        "summary": "Visitas y minutos por cliente en un rango de hasta 366 días (E25)",
+        "operationId": "reporteAsistencia",
+        "parameters": [
+          {
+            "name": "desde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-11-13"
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2026-12-12"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reporte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReporteAsistencia"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Rango inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "desde no puede ser posterior a hasta"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErrorInterno"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Token de POST /api/auth/login (HS256, 1 h)."
+      }
+    },
+    "parameters": {
+      "IdCliente": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "Entero positivo (^[1-9]\\d*$); fuera del rango de INTEGER responde 400",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "example": 999999
+      },
+      "IdMembresia": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "example": 999999
+      },
+      "IdPago": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "example": 999999
+      }
+    },
+    "responses": {
+      "NoAutenticado": {
+        "description": "Falta el token o es inválido/expirado",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "Se requiere autenticación"
+            }
+          }
+        }
+      },
+      "IdInvalido": {
+        "description": "Id o parámetro con formato inválido o fuera de rango",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "El id debe ser un entero positivo"
+            }
+          }
+        }
+      },
+      "NoEncontrado": {
+        "description": "El recurso no existe",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "El cliente no existe"
+            }
+          }
+        }
+      },
+      "CuerpoGrande": {
+        "description": "Cuerpo mayor que BODY_LIMIT (10 kb)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "El cuerpo de la petición es demasiado grande"
+            }
+          }
+        }
+      },
+      "DemasiadasPeticiones": {
+        "description": "Límite de peticiones (Retry-After)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "Demasiadas peticiones, intenta de nuevo más tarde"
+            }
+          }
+        }
+      },
+      "ErrorInterno": {
+        "description": "Error no controlado (mensaje genérico, sin pila)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "Error interno del servidor"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "Salud": {
+        "type": "object",
+        "properties": {
+          "estado": {
+            "type": "string",
+            "example": "ok"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SaludBaseDatos": {
+        "type": "object",
+        "properties": {
+          "estado": {
+            "type": "string",
+            "example": "ok"
+          },
+          "baseDeDatos": {
+            "type": "string",
+            "example": "conectada"
+          }
+        }
+      },
+      "Credenciales": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 120,
+            "description": "Se recorta y pasa a minúsculas"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "maxLength": 72
+          }
+        }
+      },
+      "Token": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "JWT HS256 con sub, rol y exp"
+          },
+          "expiresIn": {
+            "type": "integer",
+            "example": 3600
+          }
+        }
+      },
+      "ClienteEntrada": {
+        "type": "object",
+        "required": [
+          "nombre",
+          "cedula",
+          "email"
+        ],
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "cedula": {
+            "type": "string",
+            "pattern": "^\\d{10}$",
+            "description": "Cédula ecuatoriana: provincia 01-24 o 30, tercer dígito < 6 y dígito verificador módulo 10"
+          },
+          "telefono": {
+            "type": "string",
+            "pattern": "^\\d{7,15}$",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 120,
+            "description": "Único sin distinguir mayúsculas; se guarda en minúsculas"
+          }
+        }
+      },
+      "Cliente": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ClienteEntrada"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id_cliente"
+            ],
+            "properties": {
+              "id_cliente": {
+                "type": "integer"
+              }
+            }
+          }
+        ]
+      },
+      "MembresiaEntrada": {
+        "type": "object",
+        "required": [
+          "nombre",
+          "precio",
+          "duracion_dias"
+        ],
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          },
+          "precio": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "exclusiveMaximum": true,
+            "maximum": 1000000
+          },
+          "duracion_dias": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "Membresia": {
+        "type": "object",
+        "properties": {
+          "id_membresia": {
+            "type": "integer"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "precio": {
+            "type": "number"
+          },
+          "duracion_dias": {
+            "type": "integer"
+          }
+        }
+      },
+      "PagoEntrada": {
+        "type": "object",
+        "required": [
+          "id_cliente",
+          "id_membresia",
+          "fecha_pago",
+          "monto"
+        ],
+        "properties": {
+          "id_cliente": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "id_membresia": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "fecha_pago": {
+            "type": "string",
+            "format": "date"
+          },
+          "monto": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "exclusiveMaximum": true,
+            "maximum": 1000000,
+            "multipleOf": 0.01,
+            "description": "Debe ser igual al precio de la membresía"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "PAGADO",
+              "PENDIENTE",
+              "ANULADO"
+            ],
+            "default": "PAGADO"
+          }
+        }
+      },
+      "Pago": {
+        "type": "object",
+        "properties": {
+          "id_pago": {
+            "type": "integer"
+          },
+          "id_cliente": {
+            "type": "integer"
+          },
+          "id_membresia": {
+            "type": "integer"
+          },
+          "fecha_pago": {
+            "type": "string",
+            "format": "date"
+          },
+          "fecha_vencimiento": {
+            "type": "string",
+            "format": "date"
+          },
+          "monto": {
+            "type": "number"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "PAGADO",
+              "PENDIENTE",
+              "ANULADO"
+            ]
+          }
+        }
+      },
+      "CambioEstado": {
+        "type": "object",
+        "required": [
+          "estado"
+        ],
+        "properties": {
+          "estado": {
+            "type": "string",
+            "enum": [
+              "PAGADO",
+              "PENDIENTE",
+              "ANULADO"
+            ]
+          }
+        }
+      },
+      "Vigencia": {
+        "type": "object",
+        "properties": {
+          "vigente": {
+            "type": "boolean"
+          },
+          "fecha_vencimiento": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        }
+      },
+      "AccesoEntrada": {
+        "type": "object",
+        "required": [
+          "id_cliente"
+        ],
+        "properties": {
+          "id_cliente": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "fecha_hora": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601; por defecto, ahora"
+          }
+        }
+      },
+      "Acceso": {
+        "type": "object",
+        "properties": {
+          "id_acceso": {
+            "type": "integer"
+          },
+          "id_cliente": {
+            "type": "integer"
+          },
+          "fecha_hora_entrada": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fecha_hora_salida": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "permanencia_minutos": {
+            "type": "integer",
+            "description": "Solo en accesos cerrados"
+          }
+        }
+      },
+      "AccesoDentro": {
+        "type": "object",
+        "properties": {
+          "id_acceso": {
+            "type": "integer"
+          },
+          "id_cliente": {
+            "type": "integer"
+          },
+          "fecha_hora_entrada": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fecha_hora_salida": {
+            "type": "string",
+            "nullable": true
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "cedula": {
+            "type": "string"
+          }
+        }
+      },
+      "ReportePorVencer": {
+        "type": "object",
+        "properties": {
+          "fecha": {
+            "type": "string",
+            "format": "date"
+          },
+          "dias": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "clientes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id_cliente": {
+                  "type": "integer"
+                },
+                "nombre": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "fecha_vencimiento": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "dias_restantes": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ReporteMorosos": {
+        "type": "object",
+        "properties": {
+          "fecha": {
+            "type": "string",
+            "format": "date"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "clientes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id_cliente": {
+                  "type": "integer"
+                },
+                "nombre": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "motivo": {
+                  "type": "string",
+                  "enum": [
+                    "PAGO_PENDIENTE",
+                    "MEMBRESIA_VENCIDA"
+                  ]
+                },
+                "ultimo_vencimiento": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true
+                }
+              }
+            }
+          }
+        }
+      },
+      "ReporteAsistencia": {
+        "type": "object",
+        "properties": {
+          "desde": {
+            "type": "string",
+            "format": "date"
+          },
+          "hasta": {
+            "type": "string",
+            "format": "date"
+          },
+          "total_visitas": {
+            "type": "integer"
+          },
+          "clientes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id_cliente": {
+                  "type": "integer"
+                },
+                "nombre": {
+                  "type": "string"
+                },
+                "visitas": {
+                  "type": "integer"
+                },
+                "minutos_totales": {
+                  "type": "integer"
+                },
+                "accesos_abiertos": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
