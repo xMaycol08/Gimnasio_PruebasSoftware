@@ -24,10 +24,10 @@
 
   <div class="tarjeta tarjeta-sin-relleno">
     @if (cargando()) {
-      <div class="estado" role="status" data-testid="estado-cargando">
+      <output class="estado" data-testid="estado-cargando">
         <span class="indicador" aria-hidden="true"></span>
         <p>Cargando membresías…</p>
-      </div>
+      </output>
     } @else if (errorCarga(); as mensaje) {
       <div class="estado">
         <p class="aviso aviso-error" role="alert" data-testid="mensaje-error">{{ mensaje }}</p>

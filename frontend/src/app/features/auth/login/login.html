@@ -9,9 +9,9 @@
     </header>
 
     @if (motivo() === 'sesion-expirada') {
-      <p class="aviso aviso-info" role="status" data-testid="mensaje-sesion">
+      <output class="aviso aviso-info" data-testid="mensaje-sesion">
         Tu sesión expiró. Vuelve a iniciar sesión.
-      </p>
+      </output>
     }
 
     @if (error(); as mensaje) {

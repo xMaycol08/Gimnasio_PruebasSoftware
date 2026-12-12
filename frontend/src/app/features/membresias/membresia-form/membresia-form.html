@@ -10,10 +10,10 @@
 
   <div class="tarjeta">
     @if (cargando()) {
-      <div class="estado" role="status" data-testid="estado-cargando">
+      <output class="estado" data-testid="estado-cargando">
         <span class="indicador" aria-hidden="true"></span>
         <p>Cargando membresía…</p>
-      </div>
+      </output>
     } @else if (errorCarga(); as mensaje) {
       <div class="estado">
         <p class="aviso aviso-error" role="alert" data-testid="mensaje-error-carga">{{ mensaje }}</p>

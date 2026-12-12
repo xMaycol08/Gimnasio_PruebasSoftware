@@ -34,10 +34,10 @@
   </form>
 
   @if (cargando()) {
-    <div class="estado" role="status" data-testid="estado-cargando">
+    <output class="estado" data-testid="estado-cargando">
       <span class="indicador" aria-hidden="true"></span>
       <p>Cargando reportes…</p>
-    </div>
+    </output>
   } @else if (error(); as mensaje) {
     <div class="estado">
       <p class="aviso aviso-error" role="alert" data-testid="mensaje-error">{{ mensaje }}</p>

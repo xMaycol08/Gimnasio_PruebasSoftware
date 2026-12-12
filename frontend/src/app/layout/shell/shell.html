@@ -52,7 +52,7 @@
 
     <main class="principal">
       @if (notificaciones.mensaje(); as mensaje) {
-        <div class="aviso aviso-exito" role="status" data-testid="mensaje-exito">
+        <output class="aviso aviso-exito" data-testid="mensaje-exito">
           <span>{{ mensaje }}</span>
           <button
             type="button"
@@ -63,7 +63,7 @@
           >
             ✕
           </button>
-        </div>
+        </output>
       }
       <router-outlet />
     </main>

@@ -73,7 +73,8 @@ describe('Shell', () => {
 
     // Assert
     expect(textoDe(html, 'mensaje-exito')).toContain('Cliente creado correctamente');
-    expect(porTestId(html, 'mensaje-exito')?.getAttribute('role')).toBe('status');
+    // Fase 7 (excepción autorizada, Sonar S6822): <output> ya tiene el rol status implícito.
+    expect(porTestId(html, 'mensaje-exito')?.tagName).toBe('OUTPUT');
   });
 
   it('debe ocultar el mensaje de éxito cuando se cierra', () => {

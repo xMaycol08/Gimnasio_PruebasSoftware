@@ -32,10 +32,10 @@
 
   @if (cargando()) {
     <div class="tarjeta">
-      <div class="estado" role="status" data-testid="estado-cargando">
+      <output class="estado" data-testid="estado-cargando">
         <span class="indicador" aria-hidden="true"></span>
         <p>Cargando accesos…</p>
-      </div>
+      </output>
     </div>
   } @else if (errorCarga(); as mensaje) {
     <div class="tarjeta">
