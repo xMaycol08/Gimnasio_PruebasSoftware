@@ -1,6 +1,12 @@
 # Dependencias
 node_modules/
 
+# Front-end Angular (dependencias, compilados, caché y cobertura)
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/coverage/
+
 # Variables de entorno y secretos (NUNCA subir). Se comparten por un medio privado.
 .env
 .env.*

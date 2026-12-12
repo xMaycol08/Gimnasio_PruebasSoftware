@@ -2,7 +2,19 @@ const js = require('@eslint/js');
 const globals = require('globals');
 
 module.exports = [
-  { ignores: ['node_modules/', 'coverage/', '.scannerwork/', 'reporte-verificacion/'] },
+  {
+    ignores: [
+      'node_modules/',
+      'coverage/',
+      '.scannerwork/',
+      'reporte-verificacion/',
+      // Front-end Angular: dependencias, compilados, caché y cobertura (su lint es aparte).
+      'frontend/node_modules/',
+      'frontend/dist/',
+      'frontend/.angular/',
+      'frontend/coverage/',
+    ],
+  },
   js.configs.recommended,
   {
     files: ['**/*.js'],
