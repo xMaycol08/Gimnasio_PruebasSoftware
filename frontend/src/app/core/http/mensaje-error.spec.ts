@@ -70,28 +70,6 @@ describe('mensajeError', () => {
     expect(mensaje).toBe('Demasiadas peticiones. Espera 42 segundos e inténtalo de nuevo.');
   });
 
-  it('debe pedir esperar un momento cuando el estado es 429 sin Retry-After', () => {
-    // Arrange
-    const error = respuesta(429);
-
-    // Act
-    const mensaje = mensajeError(error);
-
-    // Assert
-    expect(mensaje).toBe('Demasiadas peticiones. Espera un momento e inténtalo de nuevo.');
-  });
-
-  it('debe avisar del tamaño cuando el estado es 413', () => {
-    // Arrange
-    const error = respuesta(413);
-
-    // Act
-    const mensaje = mensajeError(error);
-
-    // Assert
-    expect(mensaje).toBe('Los datos enviados son demasiado grandes.');
-  });
-
   it.each([500, 503])('debe ocultar el detalle del servidor cuando el estado es %s', (status) => {
     // Arrange
     const error = respuesta(status, { error: 'detalle interno' });
@@ -103,26 +81,22 @@ describe('mensajeError', () => {
     expect(mensaje).toBe('Ocurrió un error en el servidor. Inténtalo más tarde.');
   });
 
-  it('debe avisar que no hay conexión cuando el estado es 0', () => {
+  // Fase 7 (excepción autorizada, Sonar S5976): los 4 casos sin cuerpo (429 sin Retry-After, 413, 0 y
+  // un estado no contemplado) eran pruebas separadas con la misma forma; ahora es una parametrizada.
+  it.each([
+    [429, 'pedir esperar un momento (sin Retry-After)', 'Demasiadas peticiones. Espera un momento e inténtalo de nuevo.'],
+    [413, 'avisar del tamaño', 'Los datos enviados son demasiado grandes.'],
+    [0, 'avisar que no hay conexión', 'No se pudo conectar con el servidor. Verifica que la API esté en ejecución.'],
+    [418, 'mostrar el código porque el estado no está contemplado', 'Ocurrió un error inesperado (código 418).'],
+  ])('debe responder al estado %s sin cuerpo: %s', (status, _caso, esperado) => {
     // Arrange
-    const error = respuesta(0);
+    const error = respuesta(status);
 
     // Act
     const mensaje = mensajeError(error);
 
     // Assert
-    expect(mensaje).toBe('No se pudo conectar con el servidor. Verifica que la API esté en ejecución.');
-  });
-
-  it('debe mostrar el código cuando el estado no está contemplado', () => {
-    // Arrange
-    const error = respuesta(418);
-
-    // Act
-    const mensaje = mensajeError(error);
-
-    // Assert
-    expect(mensaje).toBe('Ocurrió un error inesperado (código 418).');
+    expect(mensaje).toBe(esperado);
   });
 
   it('debe dar un mensaje genérico cuando el error no viene de HTTP', () => {
