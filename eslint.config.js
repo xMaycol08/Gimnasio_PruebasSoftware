@@ -3,24 +3,19 @@ const globals = require('globals');
 
 module.exports = [
   {
+    // Ignores globales (fase 7, CI): el lint del back solo revisa el código del back. frontend/ tiene
+    // su propio eslint.config.js con typescript-eslint (instalado solo en frontend/node_modules) y se
+    // revisa con `ng lint`; e2e/ es TypeScript de Playwright; pruebas/ son planes y scripts de JMeter
+    // y ZAP. Sin esto, ESLint 10 entra en frontend/, carga su config y en el CI falla con
+    // "Cannot find module 'typescript-eslint'".
     ignores: [
       'node_modules/',
       'coverage/',
       '.scannerwork/',
       'reporte-verificacion/',
-      // Front-end Angular: dependencias, compilados, caché y cobertura (su lint es aparte).
-      'frontend/node_modules/',
-      'frontend/dist/',
-      'frontend/.angular/',
-      'frontend/coverage/',
-      // E2E (Playwright): reportes, trazas y resultados generados.
-      'e2e/playwright-report*/',
-      'e2e/test-results*/',
-      // JMeter y ZAP (fase 6): resultados y reportes HTML generados (traen su propio JavaScript).
-      'pruebas/jmeter/resultados/',
-      'pruebas/jmeter/reportes/',
-      'pruebas/zap/reportes/',
-      'pruebas/zap/sesion/',
+      'frontend/**',
+      'e2e/**',
+      'pruebas/**',
     ],
   },
   js.configs.recommended,
