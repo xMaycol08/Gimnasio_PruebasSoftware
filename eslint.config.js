@@ -16,6 +16,11 @@ module.exports = [
       // E2E (Playwright): reportes, trazas y resultados generados.
       'e2e/playwright-report*/',
       'e2e/test-results*/',
+      // JMeter y ZAP (fase 6): resultados y reportes HTML generados (traen su propio JavaScript).
+      'pruebas/jmeter/resultados/',
+      'pruebas/jmeter/reportes/',
+      'pruebas/zap/reportes/',
+      'pruebas/zap/sesion/',
     ],
   },
   js.configs.recommended,
