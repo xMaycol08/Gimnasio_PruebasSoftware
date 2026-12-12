@@ -1,0 +1,89 @@
+<div class="tarjeta tarjeta-sin-relleno">
+  <form class="filtros" [formGroup]="formulario" (ngSubmit)="consultar()" novalidate data-testid="filtros-asistencia">
+    <div class="campo">
+      <label for="asistencia-desde">Desde</label>
+      <input
+        id="asistencia-desde"
+        type="date"
+        formControlName="desde"
+        [attr.aria-invalid]="errorDe('desde') || errorRango() ? 'true' : null"
+        aria-describedby="asistencia-desde-error asistencia-rango-error"
+        data-testid="campo-desde"
+      />
+      <p id="asistencia-desde-error" class="campo-error" data-testid="error-desde">{{ errorDe('desde') }}</p>
+    </div>
+    <div class="campo">
+      <label for="asistencia-hasta">Hasta</label>
+      <input
+        id="asistencia-hasta"
+        type="date"
+        formControlName="hasta"
+        [attr.aria-invalid]="errorDe('hasta') || errorRango() ? 'true' : null"
+        aria-describedby="asistencia-hasta-error asistencia-rango-error"
+        data-testid="campo-hasta"
+      />
+      <p id="asistencia-hasta-error" class="campo-error" data-testid="error-hasta">{{ errorDe('hasta') }}</p>
+    </div>
+    <button type="submit" class="boton boton-primario" [disabled]="cargando()" data-testid="boton-consultar">
+      Consultar
+    </button>
+    <p id="asistencia-rango-error" class="campo-error filtros-error" data-testid="error-rango">{{ errorRango() }}</p>
+  </form>
+
+  @if (cargando()) {
+    <div class="estado" role="status" data-testid="estado-cargando">
+      <span class="indicador" aria-hidden="true"></span>
+      <p>Cargando asistencia…</p>
+    </div>
+  } @else if (error(); as mensaje) {
+    <div class="estado">
+      <p class="aviso aviso-error" role="alert" data-testid="mensaje-error">{{ mensaje }}</p>
+    </div>
+  } @else if (reporte(); as r) {
+    <dl class="resumen resumen-plano">
+      <div>
+        <dt>Visitas</dt>
+        <dd data-testid="total-visitas">{{ r.total_visitas }}</dd>
+      </div>
+      <div>
+        <dt>Clientes</dt>
+        <dd>{{ r.clientes.length }}</dd>
+      </div>
+      <div>
+        <dt>Rango</dt>
+        <dd data-testid="rango-reporte">{{ r.desde | date: 'dd/MM/yyyy' }} – {{ r.hasta | date: 'dd/MM/yyyy' }}</dd>
+      </div>
+    </dl>
+
+    @if (r.clientes.length === 0) {
+      <div class="estado" data-testid="estado-vacio">
+        <p class="estado-titulo">No hubo visitas en este rango</p>
+        <p>Prueba con otras fechas.</p>
+      </div>
+    } @else {
+      <div class="tabla-contenedor">
+        <table class="tabla" data-testid="tabla-asistencia">
+          <caption class="solo-lectores">Asistencia por cliente</caption>
+          <thead>
+            <tr>
+              <th scope="col">Cliente</th>
+              <th scope="col" class="numero">Visitas</th>
+              <th scope="col" class="numero">Minutos totales</th>
+              <th scope="col" class="numero">Accesos abiertos</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of r.clientes; track c.id_cliente) {
+              <tr [attr.data-testid]="'fila-asistencia-' + c.id_cliente">
+                <td><strong>{{ c.nombre }}</strong></td>
+                <td class="numero">{{ c.visitas }}</td>
+                <td class="numero">{{ c.minutos_totales }} min</td>
+                <td class="numero" [attr.data-testid]="'abiertos-' + c.id_cliente">{{ c.accesos_abiertos }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>

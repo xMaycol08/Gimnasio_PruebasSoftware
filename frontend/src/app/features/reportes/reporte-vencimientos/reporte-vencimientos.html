@@ -1,0 +1,133 @@
+<div class="tarjeta tarjeta-sin-relleno">
+  <form class="filtros" [formGroup]="formulario" (ngSubmit)="consultar()" novalidate data-testid="filtros-vencimientos">
+    <div class="campo">
+      <label for="vencimientos-dias">Vencen en los próximos (días)</label>
+      <input
+        id="vencimientos-dias"
+        type="number"
+        formControlName="dias"
+        min="1"
+        max="365"
+        step="1"
+        inputmode="numeric"
+        [attr.aria-invalid]="errorDe('dias') ? 'true' : null"
+        aria-describedby="vencimientos-dias-error"
+        data-testid="campo-dias"
+      />
+      <p id="vencimientos-dias-error" class="campo-error" data-testid="error-dias">{{ errorDe('dias') }}</p>
+    </div>
+    <div class="campo">
+      <label for="vencimientos-fecha">A la fecha</label>
+      <input
+        id="vencimientos-fecha"
+        type="date"
+        formControlName="fecha"
+        [attr.aria-invalid]="errorDe('fecha') ? 'true' : null"
+        aria-describedby="vencimientos-fecha-error"
+        data-testid="campo-fecha"
+      />
+      <p id="vencimientos-fecha-error" class="campo-error" data-testid="error-fecha">{{ errorDe('fecha') }}</p>
+    </div>
+    <button type="submit" class="boton boton-primario" [disabled]="cargando()" data-testid="boton-consultar">
+      Consultar
+    </button>
+  </form>
+
+  @if (cargando()) {
+    <div class="estado" role="status" data-testid="estado-cargando">
+      <span class="indicador" aria-hidden="true"></span>
+      <p>Cargando reportes…</p>
+    </div>
+  } @else if (error(); as mensaje) {
+    <div class="estado">
+      <p class="aviso aviso-error" role="alert" data-testid="mensaje-error">{{ mensaje }}</p>
+    </div>
+  } @else if (porVencer(); as reporte) {
+    <dl class="resumen resumen-plano">
+      <div>
+        <dt>Por vencer</dt>
+        <dd data-testid="total-por-vencer">{{ reporte.total }}</dd>
+      </div>
+      <div>
+        <dt>Morosos</dt>
+        <dd data-testid="total-morosos">{{ morosos()?.total }}</dd>
+      </div>
+      <div>
+        <dt>Fecha del reporte</dt>
+        <dd>{{ reporte.fecha | date: 'dd/MM/yyyy' }}</dd>
+      </div>
+    </dl>
+
+    <div class="seccion-cabecera">
+      <h2 class="seccion-titulo">Por vencer</h2>
+      <span class="contador">Membresías vigentes que vencen en {{ reporte.dias }} días o menos</span>
+    </div>
+    @if (reporte.clientes.length === 0) {
+      <div class="estado" data-testid="estado-vacio-por-vencer">
+        <p>Nadie vence en los próximos {{ reporte.dias }} días.</p>
+      </div>
+    } @else {
+      <div class="tabla-contenedor">
+        <table class="tabla" data-testid="tabla-por-vencer">
+          <caption class="solo-lectores">Clientes por vencer</caption>
+          <thead>
+            <tr>
+              <th scope="col">Cliente</th>
+              <th scope="col">Correo</th>
+              <th scope="col">Vence</th>
+              <th scope="col" class="numero">Faltan</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of reporte.clientes; track c.id_cliente) {
+              <tr [attr.data-testid]="'fila-por-vencer-' + c.id_cliente">
+                <td><strong>{{ c.nombre }}</strong></td>
+                <td>{{ c.email }}</td>
+                <td>{{ c.fecha_vencimiento | date: 'dd/MM/yyyy' }}</td>
+                <td class="numero" [attr.data-testid]="'restantes-' + c.id_cliente">{{ restantes(c.dias_restantes) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <div class="seccion-cabecera seccion-separada">
+      <h2 class="seccion-titulo">Morosos</h2>
+      <span class="contador">Tuvieron pagos y hoy no tienen una membresía pagada vigente</span>
+    </div>
+    @if (morosos()?.clientes?.length === 0) {
+      <div class="estado" data-testid="estado-vacio-morosos">
+        <p>No hay clientes morosos a esta fecha.</p>
+      </div>
+    } @else {
+      <div class="tabla-contenedor">
+        <table class="tabla" data-testid="tabla-morosos">
+          <caption class="solo-lectores">Clientes morosos</caption>
+          <thead>
+            <tr>
+              <th scope="col">Cliente</th>
+              <th scope="col">Correo</th>
+              <th scope="col">Motivo</th>
+              <th scope="col">Último vencimiento</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of morosos()?.clientes; track c.id_cliente) {
+              <tr [attr.data-testid]="'fila-moroso-' + c.id_cliente">
+                <td><strong>{{ c.nombre }}</strong></td>
+                <td>{{ c.email }}</td>
+                <td>
+                  <span [class]="motivos[c.motivo].clase" [attr.data-testid]="'motivo-' + c.id_cliente">{{
+                    motivos[c.motivo].etiqueta
+                  }}</span>
+                </td>
+                <td>{{ (c.ultimo_vencimiento | date: 'dd/MM/yyyy') ?? '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>
