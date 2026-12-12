@@ -19,6 +19,10 @@ dotenv.config({ path: path.join(RAIZ, '.env'), quiet: true });
 const URL_FRONT = 'http://localhost:4200';
 const URL_API = 'http://localhost:3000';
 const EN_CI = Boolean(process.env.CI);
+// Fase 7 (CI de GitHub): el job e2e levanta Postgres (service container), la API y el front en pasos
+// propios y pide reutilizarlos con E2E_REUSAR_SERVIDORES=true. Sin esa variable, en CI Playwright
+// los levanta él mismo (y en local los reutiliza si ya están arriba).
+const REUSAR_SERVIDORES = !EN_CI || process.env.E2E_REUSAR_SERVIDORES === 'true';
 
 export default defineConfig({
   testDir: './tests',
@@ -68,7 +72,7 @@ export default defineConfig({
       cwd: RAIZ,
       url: `${URL_API}/health/db`,
       env: { RATE_LIMIT_ENABLED: 'false' },
-      reuseExistingServer: !EN_CI,
+      reuseExistingServer: REUSAR_SERVIDORES,
       timeout: 120_000,
       stdout: 'ignore',
       stderr: 'pipe',
@@ -80,7 +84,7 @@ export default defineConfig({
       // El .env de la raíz define PORT=3000 para la API; ng serve no debe heredarlo.
       env: { PORT: '4200' },
       url: URL_FRONT,
-      reuseExistingServer: !EN_CI,
+      reuseExistingServer: REUSAR_SERVIDORES,
       timeout: 180_000,
       stdout: 'ignore',
       stderr: 'pipe',
