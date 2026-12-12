@@ -1,0 +1,147 @@
+<section class="pagina" aria-labelledby="titulo-pagos">
+  <header class="pagina-cabecera">
+    <div>
+      <h1 id="titulo-pagos" class="pagina-titulo">Pagos</h1>
+      <p class="pagina-subtitulo">Pagos registrados, renovaciones y anulaciones.</p>
+    </div>
+    <a class="boton boton-primario" routerLink="/pagos/nuevo" data-testid="boton-nuevo-pago">+ Registrar pago</a>
+  </header>
+
+  @if (errorAccion(); as mensaje) {
+    <div class="aviso aviso-error" role="alert" data-testid="mensaje-error">
+      <span>{{ mensaje }}</span>
+      <button
+        type="button"
+        class="boton boton-texto peligro"
+        aria-label="Cerrar aviso"
+        (click)="errorAccion.set(null)"
+        data-testid="boton-cerrar-error"
+      >✕</button>
+    </div>
+  }
+
+  <div class="tarjeta tarjeta-sin-relleno">
+    @if (cargando()) {
+      <div class="estado" role="status" data-testid="estado-cargando">
+        <span class="indicador" aria-hidden="true"></span>
+        <p>Cargando pagos…</p>
+      </div>
+    } @else if (errorCarga(); as mensaje) {
+      <div class="estado">
+        <p class="aviso aviso-error" role="alert" data-testid="mensaje-error">{{ mensaje }}</p>
+        <button type="button" class="boton boton-secundario" (click)="cargar()" data-testid="boton-reintentar">
+          Reintentar
+        </button>
+      </div>
+    } @else if (filas().length === 0) {
+      <div class="estado" data-testid="estado-vacio">
+        <p class="estado-titulo">Aún no hay pagos</p>
+        <p>Registra el primer pago de un cliente para habilitar su acceso.</p>
+      </div>
+    } @else {
+      <div class="barra-herramientas">
+        <div class="campo buscador">
+          <label for="buscar-pago" class="solo-lectores">Buscar pago</label>
+          <input
+            id="buscar-pago"
+            type="search"
+            placeholder="Buscar por cliente, membresía o estado"
+            [value]="busqueda()"
+            (input)="buscar($event)"
+            data-testid="campo-buscar"
+          />
+        </div>
+        <span class="contador" aria-live="polite" data-testid="contador">{{ contador() }}</span>
+      </div>
+
+      @if (filtradas().length === 0) {
+        <div class="estado" data-testid="estado-sin-resultados">
+          <p class="estado-titulo">Sin resultados</p>
+          <p>Ningún pago coincide con «{{ busqueda() }}».</p>
+        </div>
+      } @else {
+        <div class="tabla-contenedor">
+          <table class="tabla" data-testid="tabla-pagos">
+            <caption class="solo-lectores">Pagos registrados</caption>
+            <thead>
+              <tr>
+                <th scope="col">Cliente</th>
+                <th scope="col">Membresía</th>
+                <th scope="col">Fecha de pago</th>
+                <th scope="col">Vencimiento</th>
+                <th scope="col" class="numero">Monto</th>
+                <th scope="col">Estado</th>
+                <th scope="col" class="columna-acciones"><span class="solo-lectores">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (fila of filtradas(); track fila.pago.id_pago) {
+                <tr [attr.data-testid]="'fila-pago-' + fila.pago.id_pago">
+                  <td><strong>{{ fila.cliente }}</strong></td>
+                  <td>{{ fila.membresia }}</td>
+                  <td>{{ fila.pago.fecha_pago | date: 'dd/MM/yyyy' }}</td>
+                  <td>{{ fila.pago.fecha_vencimiento | date: 'dd/MM/yyyy' }}</td>
+                  <td class="numero">{{ fila.pago.monto | currency: 'USD' }}</td>
+                  <td>
+                    <span
+                      [class]="'etiqueta etiqueta-' + fila.estado.clave"
+                      [attr.data-testid]="'estado-pago-' + fila.pago.id_pago"
+                      >{{ fila.estado.etiqueta }}</span
+                    >
+                  </td>
+                  <td class="columna-acciones">
+                    @if (fila.puedePagar) {
+                      <button
+                        type="button"
+                        class="boton boton-texto"
+                        [disabled]="procesando()"
+                        [attr.aria-label]="'Marcar como pagado el pago de ' + fila.cliente"
+                        (click)="marcarPagado(fila)"
+                        [attr.data-testid]="'boton-pagar-' + fila.pago.id_pago"
+                      >
+                        Marcar pagado
+                      </button>
+                    }
+                    @if (fila.puedeRenovar) {
+                      <a
+                        class="boton boton-texto"
+                        routerLink="/pagos/nuevo"
+                        [queryParams]="{ cliente: fila.pago.id_cliente, membresia: fila.pago.id_membresia }"
+                        [attr.aria-label]="'Renovar la membresía de ' + fila.cliente"
+                        [attr.data-testid]="'boton-renovar-' + fila.pago.id_pago"
+                        >Renovar</a
+                      >
+                    }
+                    @if (fila.puedeAnular) {
+                      <button
+                        type="button"
+                        class="boton boton-texto peligro"
+                        [attr.aria-label]="'Anular el pago de ' + fila.cliente"
+                        (click)="porAnular.set(fila)"
+                        [attr.data-testid]="'boton-anular-' + fila.pago.id_pago"
+                      >
+                        Anular
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </div>
+</section>
+
+@if (porAnular(); as fila) {
+  <app-dialogo-confirmacion
+    titulo="Anular pago"
+    [mensaje]="mensajeAnular(fila)"
+    textoConfirmar="Anular"
+    textoOcupado="Anulando…"
+    [ocupado]="procesando()"
+    (confirmar)="anular(fila)"
+    (cancelar)="cerrarDialogo()"
+  />
+}
