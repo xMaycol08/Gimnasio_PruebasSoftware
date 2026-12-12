@@ -266,6 +266,8 @@ test.describe('FE-04 Reglas de negocio de accesos', () => {
     escenario,
   }) => {
     const cliente = await escenario.cliente('Rubén Bustos');
+    // EX-4: el formulario de pagos exige al menos una membresía; en el CI la base empieza vacía.
+    await escenario.membresia();
     await login(page);
     await irA(page, 'accesos');
     await page.getByTestId('campo-id_cliente').selectOption(String(cliente.id_cliente));

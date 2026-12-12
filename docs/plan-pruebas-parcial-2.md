@@ -481,13 +481,14 @@ Numeración única para todo el parcial; las referencias «(Fn)» de este plan, 
 
 ### 8.3 Excepciones documentadas a la regla «no editar pruebas existentes» (F7)
 
-La regla de la F7 era agregar pruebas sin modificar las existentes. El equipo autorizó tres excepciones, solo para lo indicado y **sin cambiar lo que verifican**:
+La regla de la F7 era agregar pruebas sin modificar las existentes. El equipo autorizó cuatro excepciones, solo para lo indicado y **sin cambiar lo que verifican**:
 
 | # | Archivo | Motivo | Cambio | Qué sigue verificando |
 |---|---|---|---|---|
 | EX-1 | `frontend/src/app/core/http/mensaje-error.spec.ts` | SonarQube `typescript:S5976`: 4 pruebas con la misma forma | Los casos sin cuerpo 429 (sin Retry-After), 413, 0 y 418 pasan a un solo `it.each` | Los mismos 4 estados con los mismos 4 mensajes exactos (siguen siendo 4 ejecuciones) |
 | EX-2 | `frontend/src/app/layout/shell/shell.spec.ts` (línea 76) y `shell.html` | SonarQube `Web:S6822`: `role="status"` es redundante en `<output>` (rol implícito) | La aserción comprueba `tagName === 'OUTPUT'` en vez del atributo `role`; se quita el `role="status"` sobrante | Que el mensaje de éxito se anuncia como estado (ahora por el elemento nativo) y su texto |
 | EX-3 | `e2e/tests/02-flujo-completo.spec.ts` (paso 7b) | El rodeo «hasta = mañana» existía por el bug de hora (riesgo de la sección 8.1), corregido en la F7 | El reporte de asistencia se consulta con `desde = hasta = hoy` | 1 visita cerrada del cliente en la asistencia de hoy (CP-REP-07, CP-REP-08), ahora sin depender de la hora |
+| EX-4 | `e2e/tests/05-flujo-errores.spec.ts` (CP-ACC-07 «sin pagos», línea 264) | En el CI falló en Firefox (intento y reintento): la prueba no creaba membresía y, con la base del CI vacía, `/pagos/nuevo` mostraba «No hay membresías en el catálogo» en lugar del formulario (snapshot del artefacto `reporte-playwright`). En local pasaba por una membresía sobrante en la base | Se agrega `await escenario.membresia();` después de crear el cliente (el fixture la borra al terminar) | El 422 `Membresía vencida o inexistente` y que el enlace abre `/pagos/nuevo?cliente=<id>` con ese cliente preseleccionado (CP-ACC-07, CP-ACC-14) |
 
 ### 8.2 Supuestos (a confirmar)
 1. **Angular 22** (en P2 se usó 22.2.7 con Vitest 5 y el builder de pruebas de Angular): se usará la última 22.x estable.

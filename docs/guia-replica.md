@@ -1189,6 +1189,7 @@ Pestañas útiles: *Overall Code* (todo el proyecto) frente a *New Code* (lo que
 | `File can't be indexed twice` | Un archivo cae en `sonar.sources` y en `sonar.tests` a la vez: los `*.spec.ts` deben estar en `sonar.exclusions` y en `sonar.test.inclusions` |
 | Warning *Missing blame information* | Archivos todavía sin commit; desaparece al hacer commit |
 | `APP_TZ debe ser una zona horaria IANA válida` al arrancar | Usa un nombre IANA, por ejemplo `America/Guayaquil` o `UTC` (no `Ecuador/Quito` ni `GMT-5`) |
+| En CI falla en un solo navegador un E2E que abre `/pagos/nuevo` y muestra «No hay membresías en el catálogo» | La prueba dependía de una membresía que ya existía en la base local; en el CI la base empieza vacía. Cada prueba debe crear sus datos (`escenario.membresia()`); ver la excepción EX-4 del plan (sección 8.3) |
 | En CI la entrada responde 422 en E2E de madrugada | El job debe tener `TZ` y `APP_TZ` iguales (ya están en `ci.yml`) |
 
 ---
