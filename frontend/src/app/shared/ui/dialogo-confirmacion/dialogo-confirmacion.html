@@ -25,7 +25,7 @@
         [disabled]="ocupado()"
         (click)="confirmar.emit()"
         data-testid="boton-confirmar"
-      >{{ ocupado() ? 'Eliminando…' : 'Eliminar' }}</button>
+      >{{ ocupado() ? textoOcupado() : textoConfirmar() }}</button>
     </div>
   </div>
 </div>

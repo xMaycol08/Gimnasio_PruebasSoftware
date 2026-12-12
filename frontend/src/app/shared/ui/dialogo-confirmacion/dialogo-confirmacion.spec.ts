@@ -73,4 +73,25 @@ describe('DialogoConfirmacion', () => {
     expect(porTestId<HTMLButtonElement>(html, 'boton-cancelar')?.disabled).toBe(true);
     expect(textoDe(html, 'boton-confirmar')).toBe('Eliminando…');
   });
+  // Fase 4: anular un pago usa el mismo diálogo con otro texto.
+  it('debe usar el texto de acción indicado cuando se personaliza', () => {
+    // Act
+    fixture.componentRef.setInput('textoConfirmar', 'Anular');
+    fixture.componentRef.setInput('textoOcupado', 'Anulando…');
+    fixture.detectChanges();
+    boton(html, 'Anular').click();
+
+    // Assert
+    expect(confirmar).toHaveBeenCalledOnce();
+  });
+
+  it('debe mostrar el texto de ocupado personalizado mientras se procesa', () => {
+    // Act
+    fixture.componentRef.setInput('textoOcupado', 'Anulando…');
+    fixture.componentRef.setInput('ocupado', true);
+    fixture.detectChanges();
+
+    // Assert
+    expect(textoDe(html, 'boton-confirmar')).toBe('Anulando…');
+  });
 });

@@ -16,3 +16,15 @@ export function enteroPositivo(mensaje: string): ValidatorFn {
     return Number.isInteger(valor) && (valor as number) > 0 ? null : { entero: mensaje };
   };
 }
+
+/** Como mucho `decimales` cifras decimales; un valor vacío lo controla otro validador. */
+export function maxDecimales(decimales: number, mensaje: string): ValidatorFn {
+  const factor = 10 ** decimales;
+  return (control: AbstractControl): ValidationErrors | null => {
+    const valor: unknown = control.value;
+    if (typeof valor !== 'number') {
+      return null;
+    }
+    return Math.round(valor * factor) / factor === valor ? null : { decimales: mensaje };
+  };
+}

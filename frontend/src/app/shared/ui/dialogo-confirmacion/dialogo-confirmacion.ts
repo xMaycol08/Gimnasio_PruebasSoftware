@@ -8,7 +8,10 @@ import {
   viewChild,
 } from '@angular/core';
 
-/** Diálogo modal para confirmar acciones destructivas. El foco empieza en Cancelar. */
+/**
+ * Diálogo modal para confirmar acciones destructivas (eliminar, anular). El foco empieza en
+ * Cancelar. Por defecto el botón dice «Eliminar».
+ */
 @Component({
   selector: 'app-dialogo-confirmacion',
   templateUrl: './dialogo-confirmacion.html',
@@ -19,6 +22,8 @@ export class DialogoConfirmacion implements AfterViewInit {
   readonly titulo = input.required<string>();
   readonly mensaje = input.required<string>();
   readonly ocupado = input(false);
+  readonly textoConfirmar = input('Eliminar');
+  readonly textoOcupado = input('Eliminando…');
   readonly confirmar = output<void>();
   readonly cancelar = output<void>();
 

@@ -54,6 +54,27 @@ describe('ApiService', () => {
     expect(peticion.request.body).toEqual({ a: 2 });
   });
 
+  it('debe enviar los parámetros de consulta cuando se pasan al hacer GET', () => {
+    // Act
+    api.get('/recurso', { id_cliente: 3, fecha: '2026-12-12' }).subscribe();
+    const peticion = http.expectOne(`${API}/recurso?id_cliente=3&fecha=2026-12-12`);
+    peticion.flush([]);
+
+    // Assert
+    expect(peticion.request.params.get('id_cliente')).toBe('3');
+  });
+
+  it('debe hacer PATCH con el cuerpo cuando se cambia parte de un recurso', () => {
+    // Act
+    api.patch('/recurso/1/estado', { estado: 'ANULADO' }).subscribe();
+    const peticion = http.expectOne(`${API}/recurso/1/estado`);
+    peticion.flush({ id: 1 });
+
+    // Assert
+    expect(peticion.request.method).toBe('PATCH');
+    expect(peticion.request.body).toEqual({ estado: 'ANULADO' });
+  });
+
   it('debe hacer DELETE y completar cuando el back responde 204', () => {
     // Arrange
     let completo = false;
@@ -88,10 +109,12 @@ describe('ApiService', () => {
     ['get', 500],
     ['put', 400],
     ['delete', 404],
+    ['patch', 422],
   ] as const)('debe traducir el error cuando %s responde %s', (metodo, status) => {
     // Arrange
     let recibido: ErrorApi | undefined;
-    const llamada = metodo === 'put' ? api.put('/x', {}) : api[metodo]('/x');
+    const llamada =
+      metodo === 'put' || metodo === 'patch' ? api[metodo]('/x', {}) : api[metodo]('/x');
 
     // Act
     llamada.subscribe({ error: (e: ErrorApi) => (recibido = e) });

@@ -1,6 +1,6 @@
 // CP-MEM-02 a CP-MEM-05: precio > 0 y < 1 000 000 (number), duración entera > 0.
 import { FormControl } from '@angular/forms';
-import { enteroPositivo, numeroEntre } from './numero.validator';
+import { enteroPositivo, maxDecimales, numeroEntre } from './numero.validator';
 
 const MENSAJE_PRECIO = 'El precio debe ser mayor a 0 y menor a 1,000,000';
 const MENSAJE_DURACION = 'La duración en días debe ser un número entero mayor a 0';
@@ -56,5 +56,32 @@ describe('enteroPositivo', () => {
 
     // Assert
     expect(resultado).toEqual({ entero: MENSAJE_DURACION });
+  });
+});
+
+// CP-PAG-04: el monto admite como máximo 2 decimales (validarMonto del back).
+describe('maxDecimales', () => {
+  const MENSAJE = 'El monto admite como máximo 2 decimales';
+
+  it.each([30, 30.5, 999999.99, null])('debe aceptar %j', (valor) => {
+    // Arrange
+    const control = new FormControl(valor);
+
+    // Act
+    const resultado = maxDecimales(2, MENSAJE)(control);
+
+    // Assert
+    expect(resultado).toBeNull();
+  });
+
+  it.each([10.123, 0.001])('debe rechazar %j', (valor) => {
+    // Arrange
+    const control = new FormControl(valor);
+
+    // Act
+    const resultado = maxDecimales(2, MENSAJE)(control);
+
+    // Assert
+    expect(resultado).toEqual({ decimales: MENSAJE });
   });
 });

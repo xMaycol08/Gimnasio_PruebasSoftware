@@ -38,3 +38,13 @@ export function llenarFormulario(raiz: HTMLElement, valores: Record<string, stri
     escribir(campo, valor);
   }
 }
+
+/** Elige en un `<select>` la opción cuyo texto contiene `texto` (como lo haría el usuario). */
+export function seleccionar(select: HTMLSelectElement, texto: string): void {
+  const indice = Array.from(select.options).findIndex((o) => o.textContent?.includes(texto));
+  if (indice < 0) {
+    throw new Error(`No existe una opción con el texto "${texto}"`);
+  }
+  select.selectedIndex = indice;
+  select.dispatchEvent(new Event('change'));
+}

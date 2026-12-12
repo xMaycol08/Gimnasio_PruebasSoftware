@@ -29,6 +29,9 @@
   --color-info-suave: #eff6ff;
   --color-info-borde: #bfdbfe;
   --color-info: #1e40af;
+  --color-aviso: #92400e;
+  --color-aviso-suave: #fffbeb;
+  --color-aviso-borde: #fde68a;
 
   /* Barra lateral */
   --color-lateral: #0f172a;
@@ -227,7 +230,8 @@ a {
   color: var(--color-texto-tenue);
 }
 
-.campo input {
+.campo input,
+.campo select {
   width: 100%;
   min-height: 2.6rem;
   padding: 0 0.8rem;
@@ -238,11 +242,13 @@ a {
   font: inherit;
 }
 
-.campo input:focus-visible {
+.campo input:focus-visible,
+.campo select:focus-visible {
   border-color: var(--color-acento);
 }
 
-.campo input[aria-invalid='true'] {
+.campo input[aria-invalid='true'],
+.campo select[aria-invalid='true'] {
   border-color: var(--color-peligro);
 }
 
@@ -407,4 +413,147 @@ a {
 .contador {
   font-size: 0.875rem;
   color: var(--color-texto-tenue);
+}
+
+/* ---------- Etiquetas de estado (pagos y accesos) ---------- */
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.6rem;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.etiqueta-pagado,
+.etiqueta-cerrado {
+  background: var(--color-exito-suave);
+  border-color: var(--color-exito-borde);
+  color: var(--color-exito);
+}
+
+.etiqueta-pendiente {
+  background: var(--color-aviso-suave);
+  border-color: var(--color-aviso-borde);
+  color: var(--color-aviso);
+}
+
+.etiqueta-vencido {
+  background: var(--color-peligro-suave);
+  border-color: var(--color-peligro-borde);
+  color: var(--color-peligro);
+}
+
+.etiqueta-anulado {
+  background: var(--color-superficie-suave);
+  border-color: var(--color-borde-fuerte);
+  color: var(--color-texto-tenue);
+  text-decoration: line-through;
+}
+
+.etiqueta-abierto {
+  background: var(--color-info-suave);
+  border-color: var(--color-info-borde);
+  color: var(--color-info);
+}
+
+/* ---------- Resumen (pares etiqueta/valor) ---------- */
+.resumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie-suave);
+}
+
+.resumen dt {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-texto-tenue);
+}
+
+.resumen dd {
+  margin: 0.2rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.resumen-plano {
+  margin: 1rem;
+}
+
+/* ---------- Secciones dentro de una página ---------- */
+.seccion-titulo {
+  font-size: 1.05rem;
+}
+
+.seccion-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 1rem 1rem 0.75rem;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+/* ---------- Filtros en línea (accesos y reportes) ---------- */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+  padding: 1rem;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.filtros .campo {
+  min-width: 180px;
+}
+
+.filtros .campo-ancho {
+  flex: 1 1 280px;
+}
+
+.filtros-error {
+  flex-basis: 100%;
+}
+
+.seccion-separada {
+  border-top: 1px solid var(--color-borde);
+}
+
+.aviso-detalle {
+  margin: 0.2rem 0 0.35rem;
+}
+
+/* ---------- Pestañas ---------- */
+.pestanas {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.pestana {
+  padding: 0.6rem 1rem;
+  border-bottom: 2px solid transparent;
+  color: var(--color-texto-suave);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pestana:hover {
+  color: var(--color-texto);
+}
+
+.pestana.activa {
+  border-bottom-color: var(--color-acento);
+  color: var(--color-acento);
 }
