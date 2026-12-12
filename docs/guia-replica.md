@@ -4,7 +4,7 @@ Paso a paso para repetir, verificar y exponer el trabajo del segundo parcial en 
 
 > **Secretos:** esta guía nunca muestra valores reales. Donde aparece `***`, va un valor que solo existe en tu `.env` local, que no se sube a Git.
 
-Fases (numeración de la hoja de ruta del plan, sección 7): [F2 (back)](#fase-2-back-end-con-jwt-seguridad-y-postgresql-en-docker) · [F3 (front: clientes y membresías)](#fase-3-front-end-angular-con-vitest-tdd) · [F4 (front: pagos, accesos y reportes)](#fase-4-front-end-pagos-accesos-y-reportes) · [F5 a F8](#fases-siguientes)
+Fases (numeración de la hoja de ruta del plan, sección 7): [F2 (back)](#fase-2-back-end-con-jwt-seguridad-y-postgresql-en-docker) · [F3 (front: clientes y membresías)](#fase-3-front-end-angular-con-vitest-tdd) · [F4 (front: pagos, accesos y reportes)](#fase-4-front-end-pagos-accesos-y-reportes) · [F5 (E2E con Playwright)](#fase-5-pruebas-e2e-con-playwright-chromium-y-firefox) · [F6 a F8](#fases-siguientes)
 
 Documentos relacionados: [`plan-pruebas-parcial-2.md`](plan-pruebas-parcial-2.md) · [`matriz-trazabilidad.md`](matriz-trazabilidad.md) · [`estrategia-tdd-front.md`](estrategia-tdd-front.md)
 
@@ -567,10 +567,220 @@ Observaciones del back (reportadas, **no** modificadas en esta fase; ver el plan
 
 ---
 
-## Fases siguientes
+## Fase 5: pruebas E2E con Playwright (Chromium y Firefox)
 
-### F5: E2E con Playwright (Chromium y Firefox)
-_Pendiente._ Usará los `data-testid` de las fases 3 y 4.
+Recorren el sistema de principio a fin desde el navegador (front real en `http://localhost:4200` contra la API real en `http://localhost:3000` y PostgreSQL de Docker), con casos correctos y erróneos, en **Chromium y Firefox**. Formato tomado del laboratorio 4: `playwright.config.ts` con dos proyectos, helper `login(page)`, pruebas positivas y negativas y pruebas de regresión.
+
+### 1. Qué se agregó
+
+```
+e2e/
+├── playwright.config.ts          proyectos chromium y firefox, webServer (Docker + semilla + API + front), reportes
+├── playwright.demo.config.ts     FE-01 en Chromium visible y en cámara lenta (exposición)
+├── helpers/
+│   ├── entorno.ts                lee ADMIN_EMAIL, ADMIN_PASSWORD y DATABASE_URL del .env (nunca los imprime)
+│   ├── sesion.ts                 login(page), enviarLogin, cerrarSesion, leerSesion
+│   ├── datos.ts                  cédulas válidas únicas, nombres del equipo, correos @ejemplo.com, fechas
+│   ├── api.ts                    cliente de la API autenticada (setup rápido)
+│   ├── fixtures.ts               fixtures `api` y `escenario` (crea y BORRA los datos de cada prueba)
+│   └── limpieza.ts               SQL para pagos y accesos (la API no los borra) y barrido final
+├── scripts/limpiar-datos.ts      npm run e2e:limpiar (contar y borrar datos E2E a mano)
+└── tests/
+    ├── preparacion.setup.ts      verifica API, base y admin; barre restos de corridas interrumpidas
+    ├── 01-login.spec.ts          sesión: login, logout, credenciales malas, guard, token manipulado, sesión vencida
+    ├── 02-flujo-completo.spec.ts FE-01 camino feliz completo
+    ├── 03-flujo-pagos.spec.ts    FE-02 pendiente, renovación, duplicado y anulación
+    ├── 04-flujo-catalogo.spec.ts FE-03 CRUD de clientes y membresías, búsqueda, borrado con relaciones
+    ├── 05-flujo-errores.spec.ts  FE-04 datos inválidos, duplicados, 409, 422, 404 y validaciones de reportes
+    ├── 06-regresion.spec.ts      los 8 defectos corregidos en el parcial 1
+    └── limpieza.teardown.ts      al final: cuenta los datos E2E que quedaron (deben ser 0) y los borra
+```
+
+Otros cambios: `@playwright/test` 1.66.0 como dependencia de desarrollo de la **raíz** (no hace falta otra: `dotenv` y `pg` ya estaban), scripts `e2e*` en `package.json`, carpetas generadas en `.gitignore` y en los `ignores` de `eslint.config.js`. Jest no las toma (`roots: tests, src`) y el back y el front no se modificaron.
+
+Decisiones:
+- **Setup por la API, prueba por la interfaz.** El cliente, la membresía o el pago previo que una prueba necesita se crean con la API autenticada (fixture `escenario`); lo que se está probando se hace con clics y teclado sobre los `data-testid` documentados en las fases 3 y 4, y se verifican en pantalla los **mensajes reales** del back y del front.
+- **Datos propios y limpieza.** Cada prueba crea sus datos con los nombres del equipo (Maycol Celi, Rubén Bustos, Andres Espinosa, Danny Tiupul) y datos de contacto **inventados**: cédula válida generada al azar con el algoritmo del back, correo `e2e.<nombre>.<marca>@ejemplo.com`, teléfono `09900xxxxx` y membresía `e2e <tipo> <marca>`. Al terminar (pase o falle) se borran: pagos y accesos con SQL (la API no tiene DELETE para ellos) y clientes y membresías con la API. Por eso las pruebas corren en paralelo, en cualquier orden y se pueden repetir.
+- **Base limpia comprobada.** El proyecto `limpieza` corre al final y falla si queda algún registro con esas marcas (cuenta = 0).
+- **Rate limit desactivado** en la API que levanta Playwright (`RATE_LIMIT_ENABLED=false`): 100 logins en 2 minutos superarían el límite general. El 429 ya está cubierto por Jest (`tests/seguridad/rate-limit.test.js`) y Postman.
+- **4 workers.** Con 6 (la mitad de los 12 núcleos), en una corrida Firefox se cerró solo a mitad de una prueba por falta de recursos (dos navegadores, `ng serve`, la API y Postgres a la vez). Con 4 es estable y además más rápido. Se cambia con `$env:E2E_WORKERS`.
+- **Esperas por estado, nunca por tiempo.** Solo `expect(...)` con reintento automático (`toHaveText`, `toHaveURL`, `toHaveCount`…); no hay `waitForTimeout`.
+- **Evidencia solo al fallar.** `trace: 'on-first-retry'` (un reintento configurado), `screenshot: 'only-on-failure'` y `video: 'retain-on-failure'`. La meta es 0 pruebas *flaky* en el reporte.
+
+### 2. Requisitos
+
+| Herramienta | Versión probada | Para qué |
+|---|---|---|
+| Node.js | 24.22.2 (`npm run e2e:limpiar` necesita ≥ 22.6, TypeScript nativo) | Playwright, API y front |
+| `@playwright/test` | 1.66.0 | ejecutor E2E |
+| Chromium / Firefox de Playwright | Chrome for Testing 160.0.8195.19 / Firefox 162.0 | navegadores |
+| Docker Desktop | `docker compose` v2 (usa `--wait`) | PostgreSQL 16 de la fase 2 |
+| `.env` en la raíz | con `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `DATABASE_URL` y el resto de la fase 2 | credenciales del admin y limpieza |
+| Front instalado | `frontend/node_modules` (fase 3) | `ng serve` |
+
+### 3. Instalación (una vez por equipo)
+
+```powershell
+npm ci                                           # raíz: incluye @playwright/test
+npx playwright install chromium firefox          # descarga los dos navegadores (~250 MB, en %LOCALAPPDATA%\ms-playwright)
+cd frontend; npm ci; cd ..                        # si el front no estaba instalado
+```
+
+### 4. Levantar el entorno
+
+**Automático (recomendado).** No hace falta abrir terminales: `npm run e2e` ejecuta los `webServer` de `e2e/playwright.config.ts`:
+
+1. `docker compose up -d --wait postgres` (solo el servicio de este proyecto; si ya está *healthy* no lo toca),
+2. `node scripts/seed-admin.js` (idempotente: `sin-cambios`),
+3. `node src/server.js` con `RATE_LIMIT_ENABLED=false`, y espera `GET /health/db` = 200,
+4. `npx ng serve --port 4200` en `frontend/` (con `PORT=4200`, porque el `.env` define `PORT=3000` para la API), y espera `http://localhost:4200`.
+
+Al terminar, Playwright detiene la API y el front que levantó; Postgres queda corriendo. Si la API o el front **ya estaban arriba** en esos puertos, los reutiliza (`reuseExistingServer`) y no los detiene.
+
+**Manual (para reutilizar los servidores entre corridas).** Si levantas tú la API, hazlo con el rate limit apagado o las corridas largas recibirán 429:
+
+```powershell
+# Terminal 1 (raíz)
+docker compose up -d --wait postgres
+npm run seed:admin
+$env:RATE_LIMIT_ENABLED = 'false'; npm start      # API en http://localhost:3000
+
+# Terminal 2
+cd frontend; npm start                            # http://localhost:4200
+```
+
+### 5. Correr las pruebas
+
+| Qué | Comando (raíz) |
+|---|---|
+| Todo, Chromium y Firefox | `npm run e2e` |
+| Solo Chromium | `npm run e2e:chromium` |
+| Solo Firefox | `npm run e2e:firefox` |
+| Modo UI (elegir, ver y depurar cada paso) | `npm run e2e:ui` |
+| Un flujo en vivo, visible y lento (exposición) | `npm run e2e:demo` (pausa de 700 ms; otra: `$env:E2E_SLOWMO = 1200; npm run e2e:demo`) |
+| Un archivo | `npx playwright test -c e2e e2e/tests/03-flujo-pagos.spec.ts` |
+| Por ID de caso | `npx playwright test -c e2e -g "CP-ACC-08"` |
+| Con navegador visible | `npx playwright test -c e2e --project=firefox --headed e2e/tests/01-login.spec.ts` |
+| Paso a paso con el inspector | `npx playwright test -c e2e --project=chromium --debug -g "FE-01"` |
+| Contar / borrar datos E2E a mano | `npm run e2e:limpiar -- --contar` / `npm run e2e:limpiar` |
+
+Los proyectos `preparacion` y `limpieza` corren solos antes y después (también con `--project=chromium`), por eso la salida dice **102** pruebas: 50 por navegador + 2.
+
+### 6. Reporte HTML, trazas, capturas y videos
+
+```powershell
+npm run e2e:reporte                               # abre e2e/playwright-report en http://localhost:9323
+```
+
+- El reporte agrupa por archivo y por navegador; filtra con `chromium`, `firefox`, `flaky` o un ID (`CP-PAG-13`). Cada prueba muestra sus `test.step` (FE-01 tiene los 8 pasos del plan) y las anotaciones de los proyectos `preparacion` y `limpieza` (conteo E2E antes y después).
+- **Trazas**: se generan en el primer reintento de una prueba que falló. Se abren desde el reporte (pestaña *Traces*) o con `npx playwright show-trace e2e\test-results\<carpeta-de-la-prueba>\trace.zip`. Para mostrar una traza aunque todo pase: `npx playwright test -c e2e --project=chromium --trace on -g "FE-01"` y luego `npm run e2e:reporte`.
+- **Capturas y video** (`test-failed-1.png`, `video.webm`) quedan en `e2e\test-results\<carpeta>\` solo si la prueba falla. El modo demo graba siempre el video en `e2e\test-results-demo\` y su reporte va a `e2e\playwright-report-demo` (`npx playwright show-report e2e/playwright-report-demo`).
+- Todas esas carpetas están en `.gitignore`. **No las publiques ni las subas**: una traza incluye el tráfico de red de la prueba (el token de la sesión y, en las de login, lo que se escribió en el formulario).
+
+### 7. Cómo escribir una prueba nueva
+
+```ts
+/**
+ * FE-0x: <flujo>. Casos: CP-XXX-nn. Requisito: RF-XXX-nn.
+ */
+import { test, expect, irA, mensajeError, mensajeExito } from '../helpers/fixtures';
+import { login } from '../helpers/sesion';
+
+test('CP-ACC-09 ERRÓNEO: salida sin entrada abierta (409)', async ({ page, escenario }) => {
+  // Arrange: datos propios por la API (se borran solos al terminar)
+  const cliente = await escenario.cliente('Rubén Bustos');
+  await escenario.pago(cliente, await escenario.membresia());
+  await login(page);
+  await irA(page, 'accesos');
+
+  // Act: lo que se prueba, por la interfaz
+  await page.getByTestId('campo-id_cliente').selectOption(String(cliente.id_cliente));
+  await page.getByTestId('boton-salida').click();
+
+  // Assert: el mensaje real en pantalla
+  await expect(page.getByTestId('titulo-rechazo')).toHaveText('Movimiento rechazado');
+  await expect(mensajeError(page)).toContainText('El cliente no tiene una entrada abierta');
+});
+```
+
+Reglas:
+1. Importa `test` y `expect` de `helpers/fixtures` (no de `@playwright/test`) para tener `escenario` y la limpieza.
+2. Crea los datos con `escenario.cliente()`, `escenario.membresia()` y `escenario.pago()`. Si el cliente o la membresía se crean desde la interfaz, pide antes los datos con `escenario.clienteParaPantalla()` o `escenario.membresiaParaPantalla()` (así se borran aunque la prueba falle) y luego obtén el id con `escenario.clienteCreado(cedula)` o `escenario.membresiaCreada(nombre)`.
+3. Ubica los elementos por `data-testid` y las filas por id (`fila-cliente-<id>`): la base puede tener datos de otras pruebas en paralelo. En los `<select>` de Angular elige por texto con `elegirOpcion(select, texto)`.
+4. Nada de `waitForTimeout`: espera estados con `expect`.
+5. Pon el ID del caso y VÁLIDO/ERRÓNEO en el título y el flujo en el comentario de cabecera; agrega la prueba a la matriz.
+6. Nunca escribas credenciales: `login(page)` las lee del `.env`.
+
+### 8. Casos por archivo
+
+| Archivo | Flujo | Pruebas por navegador | Casos |
+|---|---|---|---|
+| `01-login.spec.ts` | FE-01 (pasos 1 y 8) y FE-04 (sesión) | 12 | CP-AUTH-11, 15, 16 (5 rutas + válido), 17, 18 (clave mala y usuario inexistente) |
+| `02-flujo-completo.spec.ts` | FE-01 | 1 (8 pasos) | CP-AUTH-17, CP-MEM-01, CP-CLI-01, 05, CP-PAG-01, 15, CP-ACC-01, 02, 11, 12, CP-REP-07, 08 |
+| `03-flujo-pagos.spec.ts` | FE-02 | 5 | CP-PAG-02, 03, 07, 12, 13, CP-ACC-07 |
+| `04-flujo-catalogo.spec.ts` | FE-03 | 6 | CP-MEM-01, 08, 11, 13, 14, CP-CLI-01, 05, 16, 19, 20 |
+| `05-flujo-errores.spec.ts` | FE-04 | 18 | CP-CLI-04, 06, 07, 11, 12, 13, 14, 15, 23, CP-MEM-02, 05, 06, 07, 10, CP-PAG-04, 05, 06, CP-ACC-06, 07, 08, 09, CP-SYS-10, CP-REP-02, 06, 08 |
+| `06-regresion.spec.ts` | Regresión del parcial 1 | 8 | D1 a D8 (CP-PAG-10, CP-ACC-07, CP-CLI-06, CP-CLI-15, CP-MEM-02, CP-MEM-01, CP-ACC-08, CP-ACC-02) |
+| **Total** | | **50** (× 2 navegadores = 100, + preparación y limpieza = 102) | |
+
+Pares VÁLIDO/ERRÓNEO destacados: login correcto / clave mala; ruta protegida con y sin sesión; cliente con errores que se corrige y se guarda; cédula repetida → cédula nueva; monto 25 (422) → 30; pago pendiente (422) → marcado pagado → entra; doble entrada; anular con *Cancelar* y con *Confirmar*; renovar mañana (encadena) / renovar hoy (409).
+
+Regresión (8 defectos de `correccion-parcial-1.md`): D1 día del vencimiento vigente (aviso de renovación con vigencia hasta hoy y «Vence hoy» sin ser moroso), D2 PENDIENTE y ANULADO sin acceso y PAGADO con acceso, D3 cédula de 9 dígitos rechazada (y `maxlength` deja 10 al teclear 11), D4 correo de otro cliente en mayúsculas al editar (409), D5 precio 0, D6 nombre de membresía recortado y en minúsculas, D7 segunda entrada abierta (409, sigue habiendo 1 abierta), D8 permanencia de **90 min** con una entrada registrada hace 90 minutos (con el defecto saldría 1 o 1.5). D3 y D5 los frena primero el validador del front; la regla del back la cubre Jest.
+
+Dos rechazos del back que la interfaz no deja provocar directamente se prueban con un cambio hecho «desde otra sesión» (la API) mientras la pantalla está abierta: ANULADO → PAGADO (CP-PAG-13, la lista todavía ofrecía *Marcar pagado*) y cliente eliminado antes de registrar la entrada o el pago (404, CP-ACC-06 y CP-PAG-05).
+
+### 9. Resultados de referencia (2026-12-12, Windows 11, 12 núcleos)
+
+| Verificación | Resultado |
+|---|---|
+| `npm run e2e`, corrida 1 | **102 passed**, 0 flaky, 0 reintentos · 1.6 min |
+| `npm run e2e`, corrida 2 (seguida) | **102 passed**, 0 flaky, 0 reintentos · 1.6 min |
+| `npm run e2e:chromium` | 52 passed · 29 s |
+| `npm run e2e:firefox` | 52 passed · 1.3 min |
+| `npm run e2e:demo` | 3 passed (FE-01 visible con video) |
+| Base al terminar | `npm run e2e:limpiar -- --contar` → `{ clientes: 0, membresias: 0, pagos: 0, accesos: 0 }` |
+| Procesos | API (3000) y front (4200) detenidos por Playwright; Postgres sigue *healthy* |
+| `npm test` (back) | 54 suites, 451 pruebas, 0 fallos |
+| `npm run lint` (back) | 0 errores |
+| `npm run test:cov` (front) | 35 archivos, 444 pruebas; 100 % statements, branches, functions y lines |
+| `npm run lint` (front, `ng lint`) | All files pass linting |
+
+### 10. Qué mostrar en la exposición (en orden)
+
+1. **Estructura**: `e2e/playwright.config.ts` (proyectos `chromium` y `firefox`, `webServer` que levanta Docker, semilla, API y front, `trace: on-first-retry`, reporte HTML) y la carpeta `helpers/` (comparar `login(page)` con el del laboratorio 4).
+2. **Datos y limpieza**: `helpers/datos.ts` (cédula válida generada con el mismo algoritmo del back, nombres del equipo, contacto inventado) y `helpers/fixtures.ts` (crea por la API, borra al terminar).
+3. **En vivo**: `npm run e2e:demo` → Chromium visible recorriendo FE-01: membresía, cliente, pago con monto automático y vencimiento, entrada, salida con minutos, reportes y cerrar sesión.
+4. **Suite completa**: `npm run e2e` → 102 passed en Chromium y Firefox (o mostrar la salida guardada si no hay tiempo).
+5. **Reporte**: `npm run e2e:reporte` → filtrar por `firefox`, abrir FE-01 con sus 8 pasos, un caso ERRÓNEO (por ejemplo CP-PAG-13) y la anotación de `limpieza` con el conteo 0.
+6. **Traza**: `npx playwright test -c e2e --project=chromium --trace on -g "CP-ACC-08"`, abrirla desde el reporte y recorrer la línea de tiempo (DOM, red, consola).
+7. **Casos erróneos**: `05-flujo-errores.spec.ts` (mensajes reales del back: 409, 422, 404, 400) y `01-login.spec.ts` (token manipulado → «Tu sesión expiró»).
+8. **Regresión**: `06-regresion.spec.ts`, en especial D8 (90 min) y D1 (vence hoy).
+9. **Base limpia**: `npm run e2e:limpiar -- --contar` → todo en 0.
+10. **Trazabilidad**: matriz con las filas Playwright en *Existe (F5)* y el plan con los casos y la fila F5 de la hoja de ruta en *Hecha*.
+
+### 11. Problemas frecuentes
+
+| Síntoma | Causa y solución |
+|---|---|
+| `Executable doesn't exist at ...ms-playwright...` | Faltan los navegadores: `npx playwright install chromium firefox` |
+| `Timed out waiting 180000ms from config.webServer` en el front | `frontend/node_modules` sin instalar (`cd frontend; npm ci`) o el puerto 4200 ocupado por otro proceso que no responde |
+| `Falta ADMIN_EMAIL en el .env` | Copia `.env.example` a `.env` y complétalo (fase 2) |
+| Falla `preparacion` en el login | El admin no está sembrado o la base es otra: `npm run seed:admin` |
+| Varias pruebas con «Demasiadas peticiones» | La API que reutilizó Playwright tiene el rate limit activo: deténla y deja que Playwright la levante, o arráncala con `$env:RATE_LIMIT_ENABLED = 'false'` |
+| `Target page, context or browser has been closed` en Firefox | Falta de recursos: baja los workers (`$env:E2E_WORKERS = 2; npm run e2e`) |
+| Falla `limpieza` con un conteo > 0 | Una prueba creó datos sin registrarlos en `escenario`; ya se barrieron, revisa la prueba nueva |
+| `docker compose ... --wait` no existe | Docker Compose v1: actualiza Docker Desktop |
+
+### 12. Hallazgos
+
+Reportados, **no** corregidos (el back y el front no se tocaron en esta fase):
+
+1. **Reporte de asistencia y hora UTC.** `reporte.asistencia.repositorio.js` filtra `fecha_hora_entrada >= desde AND < hasta + 1 día` comparando con la hora de entrada guardada en **UTC**, mientras «hoy» (por defecto en el front y en el back) es la fecha **local**. En Ecuador (UTC-5), una visita hecha después de las 19:00 no aparece en el reporte que termina hoy (por ejemplo, el de los últimos 30 días) y una visita de ayer después de las 19:00 se cuenta como de hoy. Es la misma causa que la observación de la entrada en la fase 4. FE-01 consulta la asistencia con «hasta = mañana» para no depender de la hora a la que se ejecute. Propuesta para la F7: convertir el rango local a UTC (o comparar en la zona del gimnasio) y probarlo con un reloj fijo.
+2. **Por diseño, no defecto**: la lista de pagos oculta *Marcar pagado* en un pago ANULADO, así que el 422 de ANULADO → PAGADO solo aparece si otra sesión lo anuló mientras la lista estaba abierta (así se prueba CP-PAG-13).
+
+---
+
+## Fases siguientes
 
 ### F6: JMeter y OWASP ZAP
 _Pendiente._
