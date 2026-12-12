@@ -1,6 +1,6 @@
 # Plan de pruebas: segundo parcial
 
-Sistema de Gestión de Gimnasio / Control de Membresías. Rama `feat/parcial-2`. Fecha de elaboración: 2026-12-12.
+Sistema de Gestión de Gimnasio / Control de Membresías. Rama `feat/parcial-2`. Fecha de elaboración: 2026-12-12. Actualizado al cerrar la fase 2 (auth JWT, seguridad y Docker).
 
 Documentos relacionados:
 - [`matriz-trazabilidad.md`](matriz-trazabilidad.md): requisito → caso → herramienta → archivo → estado.
@@ -58,20 +58,20 @@ Fuente: `src/app.js`, `src/modules/*/index.js` (basePath) y `*.router.js`. Los m
 | 422 | `ErrorReglaNegocio` | Regla de negocio: monto ≠ precio, membresía vencida, transición de estado, salida < entrada |
 | 500 | cualquier otro | Mensaje genérico `Error interno del servidor` (no filtra la pila) |
 
-Hoy **ningún endpoint exige autenticación**. Desde la fase 3 todos los `/api/*` excepto `POST /api/auth/login` responderán **401** sin un JWT válido (se agrega como caso erróneo común, `CP-AUTH-05` a `CP-AUTH-08`).
+Desde la **fase 2** (implementado antes de lo previsto) todos los `/api/*` excepto `POST /api/auth/login` responden **401** sin un JWT válido; `/health` y `/health/db` siguen públicos (se agrega como caso erróneo común, `CP-AUTH-05` a `CP-AUTH-08`).
 
 | # | Método | Ruta | Entrada y validaciones | Éxito | Errores posibles | Tabla |
 |---|---|---|---|---|---|---|
 | E01 | GET | `/health` | — | 200 `{estado:'ok', fecha}` | 404 si otro método | — |
 | E02 | GET | `/health/db` | — | 200 `{estado:'ok', baseDeDatos:'conectada'}` | 500 si la base no responde | — (`SELECT 1`) |
-| E03 | POST | `/api/auth/login` **(nuevo, fase 3)** | `{correo, contrasena}` obligatorios, correo válido, contraseña 8-72 caracteres | 200 `{token, expiraEn}` | 400 datos inválidos, 401 credenciales incorrectas, 429 demasiados intentos | `usuario` (nueva) |
-| E04 | GET | `/api/clientes` | — | 200 lista ordenada por id | 401 (fase 3) | `cliente` |
+| E03 | POST | `/api/auth/login` **(nuevo, fase 2)** | `{email, password}` obligatorios; email válido ≤ 120 (trim y minúsculas); password 8-72 caracteres | 200 `{token, expiresIn: 3600}` (JWT HS256 de 1 h) | 400 datos inválidos, 401 `Credenciales inválidas` (mismo mensaje si el usuario no existe), 429 demasiados intentos fallidos | `usuario` (migración 002) |
+| E04 | GET | `/api/clientes` | — | 200 lista ordenada por id | 401 sin token | `cliente` |
 | E05 | GET | `/api/clientes/:id` | id `^[1-9]\d*$` y entero seguro | 200 cliente | 400 id inválido, 404 no existe | `cliente` |
 | E06 | POST | `/api/clientes` | nombre 1-100 (trim); cédula ecuatoriana de 10 dígitos (provincia 01-24 o 30, tercer dígito < 6, dígito verificador módulo 10); teléfono opcional 7-15 dígitos; email obligatorio ≤ 120, se pasa a minúsculas | 201 cliente | 400 validación, 409 cédula repetida, 409 email repetido (sin distinguir mayúsculas) | `cliente` (INSERT) |
 | E07 | PUT | `/api/clientes/:id` | id + mismas reglas que E06 | 200 cliente | 400, 404, 409 cédula o email de otro cliente | `cliente` (UPDATE) |
 | E08 | DELETE | `/api/clientes/:id` | id | 204 | 400, 404, 409 si tiene pagos o accesos (FK `23503`) | `cliente` (DELETE) |
 | E09 | POST | `/api/membresias` | nombre string 1-30 (trim y minúsculas); precio number > 0 y < 1 000 000; `duracion_dias` entero > 0 | 201 membresía | 400 validación, 409 nombre repetido (`23505`) | `membresia` (INSERT) |
-| E10 | GET | `/api/membresias` | — | 200 lista | 401 (fase 3) | `membresia` |
+| E10 | GET | `/api/membresias` | — | 200 lista | 401 sin token | `membresia` |
 | E11 | GET | `/api/membresias/:id` | id entero > 0 (`validarId` del router) | 200 membresía | 400, 404 | `membresia` |
 | E12 | PUT | `/api/membresias/:id` | id + reglas de E09 | 200 membresía | 400, 404, 409 nombre repetido | `membresia` (UPDATE) |
 | E13 | DELETE | `/api/membresias/:id` | id | 204 | 400, 404, 409 si tiene pagos (`23503`) | `membresia` (DELETE) |
@@ -82,7 +82,7 @@ Hoy **ningún endpoint exige autenticación**. Desde la fase 3 todos los `/api/*
 | E18 | PATCH | `/api/pagos/:id/estado` | `{estado}` en el enum; transiciones `PENDIENTE→PAGADO|ANULADO`, `PAGADO→ANULADO`, `ANULADO→∅` | 200 pago | 400 estado inválido o sin cuerpo, 404, 422 transición no permitida | `pago` (UPDATE) |
 | E19 | POST | `/api/accesos/entrada` | `id_cliente` entero > 0; `fecha_hora` opcional ISO 8601 (por defecto ahora) | 201 acceso | 400, 404 cliente, 422 membresía vencida o inexistente, 409 ya tiene una entrada abierta | `acceso` (INSERT); lee `cliente`, `pago` |
 | E20 | POST | `/api/accesos/salida` | igual que E19 | 200 acceso con `permanencia_minutos` | 400, 404, 409 sin entrada abierta, 422 salida anterior a la entrada | `acceso` (UPDATE) |
-| E21 | GET | `/api/accesos/dentro` | — | 200 clientes con entrada abierta | 401 (fase 3) | `acceso` + `cliente` |
+| E21 | GET | `/api/accesos/dentro` | — | 200 clientes con entrada abierta | 401 sin token | `acceso` + `cliente` |
 | E22 | GET | `/api/accesos?id_cliente=` | `id_cliente` opcional, entero > 0 | 200 lista con `permanencia_minutos` en los cerrados | 400 | `acceso` |
 | E23 | GET | `/api/reportes/vencimientos/por-vencer?dias=&fecha=` | dias entero 1-365 (por defecto 7); fecha opcional `YYYY-MM-DD` | 200 `{fecha, dias, total, clientes}` | 400 | `pago` + `cliente` |
 | E24 | GET | `/api/reportes/vencimientos/morosos?fecha=` | fecha opcional | 200 `{fecha, total, clientes}` con `motivo` | 400 | `pago` + `cliente` |
@@ -110,26 +110,26 @@ Comportamientos transversales: JSON mal formado → 400 (`entity.parse.failed`);
 | CP-SYS-03 | Base caída | ERRÓNEO | `GET /health/db` con la base sin responder | 500 genérico, sin pila | IB | Existe `tests/app.test.js` |
 | CP-SYS-04 | Ruta inexistente | ERRÓNEO | `GET /api/no-existe` | 404 JSON | IB, ZAP | Existe `tests/app.test.js` · ZAP pendiente (F8) |
 | CP-SYS-05 | JSON mal formado | ERRÓNEO | `POST /api/clientes` con `{nombre:` | 400 `no es un JSON válido` | IB, ZAP | Existe `tests/app.test.js` |
-| CP-SYS-06 | Cabeceras de seguridad presentes | VÁLIDO | Cualquier respuesta | `X-Content-Type-Options: nosniff`, CSP con `frame-ancestors 'none'`, sin `X-Powered-By` | IB, ZAP | Pendiente (F3) `tests/seguridad/cabeceras.test.js` |
-| CP-SYS-07 | CORS restringido | ERRÓNEO | `Origin: http://evil.example` | Sin `Access-Control-Allow-Origin` | IB, ZAP | Pendiente (F3) `tests/seguridad/cors.test.js` |
-| CP-SYS-08 | CORS del front permitido | VÁLIDO | `Origin: http://localhost:4200` (preflight `OPTIONS`) | 204 con `Access-Control-Allow-Origin: http://localhost:4200` | IB | Pendiente (F3) `tests/seguridad/cors.test.js` |
-| CP-SYS-09 | Cuerpo demasiado grande | ERRÓNEO | `POST /api/clientes` con > 10 kb | 413 JSON genérico | IB, ZAP | Pendiente (F3) |
-| CP-SYS-10 | Id fuera del rango de `INTEGER` | ERRÓNEO | `GET /api/clientes/99999999999` (y en membresías, pagos, accesos) | 400 (hoy probablemente **500**: PostgreSQL lanza `22003` y el manejador no lo traduce) | IB (pg-mem), ZAP | Pendiente (F3): confirmar y corregir |
+| CP-SYS-06 | Cabeceras de seguridad presentes | VÁLIDO | Cualquier respuesta | `X-Content-Type-Options: nosniff`, CSP con `frame-ancestors 'none'`, sin `X-Powered-By` | IB, ZAP | Existe `tests/seguridad/cabeceras.test.js` · ZAP pendiente (F8) |
+| CP-SYS-07 | CORS restringido | ERRÓNEO | `Origin: http://evil.example` | Sin `Access-Control-Allow-Origin` | IB, ZAP | Existe `tests/seguridad/cors.test.js` · ZAP pendiente (F8) |
+| CP-SYS-08 | CORS del front permitido | VÁLIDO | `Origin: http://localhost:4200` (preflight `OPTIONS`) | 204 con `Access-Control-Allow-Origin: http://localhost:4200` | IB | Existe `tests/seguridad/cors.test.js` |
+| CP-SYS-09 | Cuerpo demasiado grande | ERRÓNEO | `POST /api/clientes` con > 10 kb | 413 JSON genérico | IB, ZAP | Existe `tests/seguridad/limites.test.js` · ZAP pendiente (F8) |
+| CP-SYS-10 | Id fuera del rango de `INTEGER` | ERRÓNEO | `GET /api/clientes/99999999999` (y en membresías, pagos, accesos) | 400 `Un valor numérico está fuera del rango permitido` (antes **500**: `22003` no se traducía) | IB (pg-mem), ZAP | Existe `tests/seguridad/limites.test.js` (verificado contra Docker: antes 500, ahora 400) · ZAP pendiente (F8) |
 
 ### 3.2 Autenticación (CP-AUTH), módulo nuevo
 
 | ID | Descripción | Tipo | Entrada | Resultado esperado | Nivel | Estado |
 |---|---|---|---|---|---|---|
-| CP-AUTH-01 | Login correcto del administrador | VÁLIDO | `POST /api/auth/login` `{correo: admin@gimnasio.local, contrasena: ***}` | 200 `{token, expiraEn}`; el JWT trae `sub`, `rol: admin`, `exp` | UB, IB, JM | Pendiente (F3) `tests/auth/*` · JM (F7) |
-| CP-AUTH-02 | Contraseña incorrecta | ERRÓNEO | correo válido, contraseña mala | 401 `Credenciales inválidas` (mismo mensaje que usuario inexistente) | UB, IB | Pendiente (F3) |
-| CP-AUTH-03 | Usuario inexistente | ERRÓNEO | correo no registrado | 401 con el mismo mensaje y tiempo similar (no permite enumerar usuarios) | UB, IB | Pendiente (F3) |
-| CP-AUTH-04 | Datos de login inválidos | ERRÓNEO | sin cuerpo, correo sin `@`, contraseña vacía, tipos no string | 400 | UB, IB | Pendiente (F3) |
-| CP-AUTH-05 | Endpoint protegido sin token | ERRÓNEO | `GET /api/clientes` sin `Authorization` | 401 | IB, ZAP | Pendiente (F3) `tests/auth/auth.middleware.test.js` |
-| CP-AUTH-06 | Token con firma inválida o manipulado | ERRÓNEO | `Bearer <token alterado>` o `alg: none` | 401 | UB, IB, ZAP | Pendiente (F3) |
-| CP-AUTH-07 | Token expirado | ERRÓNEO | JWT con `exp` en el pasado | 401 | UB | Pendiente (F3) |
-| CP-AUTH-08 | Token válido da acceso | VÁLIDO | `Bearer <token>` | 200 en `GET /api/clientes` | IB | Pendiente (F3) |
-| CP-AUTH-09 | Límite de intentos de login | ERRÓNEO | 6 logins fallidos en 15 min desde la misma IP (límite configurable) | 429 en el 6.º | IB, ZAP | Pendiente (F3) `tests/seguridad/rate-limit.test.js` |
-| CP-AUTH-10 | La contraseña se guarda con hash | VÁLIDO | Semilla del admin | La columna guarda un hash bcrypt, nunca el texto plano | UB | Pendiente (F3) |
+| CP-AUTH-01 | Login correcto del administrador | VÁLIDO | `POST /api/auth/login` `{email: admin@gimnasio.local, password: ***}` | 200 `{token, expiresIn: 3600}`; el JWT trae `sub`, `rol: admin`, `exp` | UB, IB, JM | Existe `tests/auth/auth.servicio.test.js`, `auth.token.test.js`, `auth.router.test.js`, `tests/integracion/auth.integracion.test.js`, Postman `00-base` · JM pendiente (F7) |
+| CP-AUTH-02 | Contraseña incorrecta | ERRÓNEO | correo válido, contraseña mala | 401 `Credenciales inválidas` (mismo mensaje que usuario inexistente) | UB, IB | Existe `tests/auth/auth.servicio.test.js`, `auth.router.test.js`, `tests/integracion/auth.integracion.test.js`, Postman `00-base` |
+| CP-AUTH-03 | Usuario inexistente | ERRÓNEO | correo no registrado | 401 con el mismo mensaje y tiempo similar (no permite enumerar usuarios) | UB, IB | Existe `tests/auth/auth.servicio.test.js` (compara un hash de relleno), `tests/integracion/auth.integracion.test.js`, Postman `00-base` |
+| CP-AUTH-04 | Datos de login inválidos | ERRÓNEO | sin cuerpo, correo sin `@`, contraseña vacía, tipos no string | 400 | UB, IB | Existe `tests/auth/auth.validaciones.test.js`, `auth.servicio.test.js`, `auth.router.test.js`, Postman `00-base` |
+| CP-AUTH-05 | Endpoint protegido sin token | ERRÓNEO | `GET /api/clientes` sin `Authorization` | 401 | IB, ZAP | Existe `tests/auth/auth.middleware.test.js`, `tests/integracion/auth.integracion.test.js`, Postman `00-base` · ZAP pendiente (F8) |
+| CP-AUTH-06 | Token con firma inválida o manipulado | ERRÓNEO | `Bearer <token alterado>` o `alg: none` | 401 | UB, IB, ZAP | Existe `tests/auth/auth.token.test.js`, `auth.middleware.test.js`, Postman `00-base` · ZAP pendiente (F8) |
+| CP-AUTH-07 | Token expirado | ERRÓNEO | JWT con `exp` en el pasado | 401 | UB | Existe `tests/auth/auth.token.test.js`, `auth.middleware.test.js` |
+| CP-AUTH-08 | Token válido da acceso | VÁLIDO | `Bearer <token>` | 200 en `GET /api/clientes` | IB | Existe `tests/auth/auth.middleware.test.js`, `tests/integracion/auth.integracion.test.js`, Postman `00-base` |
+| CP-AUTH-09 | Límite de intentos de login | ERRÓNEO | 11 logins fallidos en 1 min desde la misma IP (`RATE_LIMIT_LOGIN_MAX=10`, configurable) | 429 en el 11.º con `Retry-After`; con `RATE_LIMIT_ENABLED=false` nunca 429 | IB, ZAP | Existe `tests/seguridad/rate-limit.test.js` · ZAP pendiente (F8) |
+| CP-AUTH-10 | La contraseña se guarda con hash | VÁLIDO | Semilla del admin | La columna guarda un hash bcrypt, nunca el texto plano | UB | Existe `tests/auth/auth.semilla.test.js`, `tests/integracion/auth.integracion.test.js` |
 | CP-AUTH-11 | Formulario de login: validaciones | ERRÓNEO | correo vacío o mal formado, contraseña vacía | Botón deshabilitado y mensajes bajo cada campo | UF | Pendiente (F4) `frontend/src/app/features/auth/login/login.spec.ts` |
 | CP-AUTH-12 | Login guarda el token y navega | VÁLIDO | respuesta 200 simulada | `AuthService` guarda el token y navega a `/clientes` | UF | Pendiente (F4) `auth.service.spec.ts`, `login.spec.ts` |
 | CP-AUTH-13 | Login muestra el error del servidor | ERRÓNEO | respuesta 401 simulada | Mensaje `Credenciales inválidas`, sigue en `/login` | UF | Pendiente (F4) |
@@ -361,7 +361,7 @@ El reporte queda en `pruebas/jmeter/reportes/<perfil>/index.html` (Dashboard con
 
 ### 6.2 Procedimiento
 1. **Línea base** (antes de los controles): escaneo pasivo + activo; reporte `pruebas/zap/reportes/zap-antes.html`.
-2. Aplicar los controles de 6.4 (fase 3).
+2. Aplicar los controles de 6.4 (ya aplicados en la fase 2).
 3. **Re-escaneo** con la misma política; reporte `zap-despues.html`; tabla comparativa en el informe.
 
 En GUI (como en P2): *Import → OpenAPI definition from file* con URL objetivo `http://localhost:3000` → contexto "Gimnasio" con la URL base `http://localhost:3000.*` → *Active Scan* sobre el contexto → *Report → Traditional HTML*.
@@ -374,19 +374,19 @@ Por consola (opcional, sin Docker): `zap.bat -cmd -autorun pruebas\zap\gimnasio-
 - Expiración del JWT para el escaneo: el token dura 1 h; si el escaneo es más largo, se regenera.
 - Se hace **también** un escaneo **sin** token para verificar que todo `/api/*` responde 401 (CP-AUTH-05) y que no hay rutas olvidadas sin proteger.
 
-### 6.4 Controles que se agregarán al back (fase 3)
+### 6.4 Controles del back (implementados en la fase 2)
 
 | Control | Implementación prevista | Caso |
 |---|---|---|
 | Cabeceras seguras | `helmet()` con CSP `default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'` (la API solo sirve JSON), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Resource-Policy: same-origin` | CP-SYS-06 |
 | Sin `X-Powered-By` | `app.disable('x-powered-by')` (helmet también lo quita) | CP-SYS-06 |
 | CORS restringido | `cors({ origin: [CORS_ORIGIN], methods: [...], allowedHeaders: ['Content-Type','Authorization'] })` con `CORS_ORIGIN=http://localhost:4200` en local; nunca `*` | CP-SYS-07, 08 |
-| Rate limit | `express-rate-limit`: login 5 intentos / 15 min por IP (configurable); general 300 req / min por IP | CP-AUTH-09 |
+| Rate limit | `express-rate-limit`: login 10 intentos **fallidos** / min por IP; general 300 req / min por IP en `/api`; todo configurable (`RATE_LIMIT_*`) y desactivable con `RATE_LIMIT_ENABLED=false` para JMeter | CP-AUTH-09 |
 | Autenticación | JWT HS256 con `JWT_SECRET` (≥ 32 bytes, en `.env`), expiración 1 h, algoritmo fijado al verificar (rechaza `none`), contraseña con bcrypt | CP-AUTH-01 a 08 |
-| Validación de entrada | Ya existe por módulo; se agrega: límite de cuerpo `express.json({ limit: '10kb' })`, ids ≤ 2 147 483 647, traducción de `22003`/`22P02` a 400 en `manejadorErrores.js` | CP-SYS-09, 10 |
+| Validación de entrada | Ya existía por módulo; se agregó: límite de cuerpo `express.json({ limit: BODY_LIMIT })` (10 kb, responde 413) y traducción de `22003`/`22P02` a 400 en `manejadorErrores.js` | CP-SYS-09, 10 |
 | Errores sin filtración | Ya existe el 500 genérico; se agrega el 413 y el 429 en formato JSON | CP-SYS-04, 05 |
 
-Dependencias nuevas a instalar en la fase 3 (no ahora): `helmet`, `cors`, `express-rate-limit`, `jsonwebtoken`, `bcryptjs`.
+Dependencias instaladas en la fase 2: `helmet`, `cors`, `express-rate-limit`, `jsonwebtoken`, `bcryptjs`. Código: `src/shared/seguridad.js`, `src/config/seguridad.js`, `src/modules/auth/`.
 
 ### 6.5 Mapeo OWASP
 
@@ -420,11 +420,11 @@ Dependencias nuevas a instalar en la fase 3 (no ahora): `helmet`, `cors`, `expre
 
 | Hallazgo en P2 | ¿Aplica al gimnasio hoy? | Evidencia en el código | Acción |
 |---|---|---|---|
-| CSP incompleta (10055, Medium) | **Sí, peor**: no hay ninguna cabecera CSP (no hay helmet) | `src/app.js` no usa helmet | helmet con CSP completa (6.4) |
-| CORS abierto `*` (10098, Medium) | **No hoy**: no hay middleware CORS, así que el navegador bloquea otros orígenes (también el front). **Aplicará** si se agrega `cors()` sin opciones | `src/app.js` | `cors({ origin: CORS_ORIGIN })`, nunca `*` |
-| 500 en el registro (90022, Low) | **Parcialmente**: no hay registro y el JSON malo ya da 400, pero un id mayor que `INTEGER` probablemente produce 500 (`22003` no traducido) | `src/shared/manejadorErrores.js` traduce solo `23514` y `22001` | Confirmar con CP-SYS-10 y traducir |
-| `X-Powered-By: Express` (10037, Low) | **Sí** | Express lo envía por defecto | `app.disable('x-powered-by')` / helmet |
-| Falta `X-Content-Type-Options: nosniff` | **Sí** | Sin helmet | helmet |
+| CSP incompleta (10055, Medium) | **Sí, peor**: no había ninguna cabecera CSP (no había helmet) | `src/app.js` no usaba helmet | **Corregido (fase 2)**: helmet con `default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'` |
+| CORS abierto `*` (10098, Medium) | **No aplicaba**: no había middleware CORS (el navegador bloqueaba también al front) | `src/app.js` | **Prevenido (fase 2)**: `cors({ origin: CORS_ORIGIN })`; la configuración rechaza `*` al arrancar |
+| 500 en el registro (90022, Low) | **Parcialmente**: un id mayor que `INTEGER` daba 500 (`22003` no traducido; confirmado contra Docker) | `src/shared/manejadorErrores.js` | **Corregido (fase 2)**: 400; también 413 en JSON para cuerpos grandes y 429 en JSON |
+| `X-Powered-By: Express` (10037, Low) | **Sí** | Express lo envía por defecto | **Corregido (fase 2)**: `app.disable('x-powered-by')` + helmet |
+| Falta `X-Content-Type-Options: nosniff` | **Sí** | Sin helmet | **Corregido (fase 2)**: helmet |
 
 ---
 
@@ -432,8 +432,8 @@ Dependencias nuevas a instalar en la fase 3 (no ahora): `helmet`, `cors`, `expre
 
 | Fase | Contenido | Definition of Done |
 |---|---|---|
-| **2. Entorno local y contrato** | `docker-compose.yml` con PostgreSQL 16; script de esquema + migración 001 + semilla (membresías y admin); variable para desactivar SSL en local (hoy `src/config/db.js` fuerza `ssl`); `pruebas/zap/openapi.json`; `.env.example` actualizado con `***` | `docker compose up -d` y `npm run db:check` en verde contra Docker; `openapi.json` valida en un linter OpenAPI y cubre los 26 endpoints; Jest sigue en verde y ≥ 90 % |
-| **3. Back: auth y seguridad (TDD)** | Tabla `usuario`, módulo `auth` (login, middleware JWT), helmet, CORS, rate limit, límite de cuerpo, traducción `22003`/`22P02`; casos pendientes de UB (CP-CLI-08 a 10, CP-MEM-03 a 06…); tests existentes adaptados con un helper de token | Todos los CP-AUTH y CP-SYS de back en verde; `npm run test:cov` ≥ 90 % en las cuatro métricas; lint sin errores; Sonar sin issues nuevos; Postman actualizado con login y variable `token` |
+| **2. Back listo para front, estrés y seguridad** (hecha) | `docker-compose.yml` con PostgreSQL 16 (puerto 5433) que carga `schema.sql` + migraciones 001 y 002; `DB_SSL` configurable; módulo `auth` (login JWT, middleware), semilla idempotente del admin; helmet, CORS, rate limit, límite de cuerpo; tests existentes adaptados con `tests/helpers/token.js`; Postman con login; `docs/guia-replica.md` | Docker *healthy* con 5 tablas; `npm run db:check` en verde; login devuelve token contra Docker; `npm run test:cov` ≥ 90 % en las 4 métricas; lint sin errores; newman 7 colecciones × 2 rondas sin fallos |
+| **3. Contrato y casos pendientes del back** | `pruebas/zap/openapi.json`; casos UB pendientes (CP-CLI-08 a 10, CP-MEM-03 a 06, CP-CLI-20 con pg-mem) | `openapi.json` valida en un linter OpenAPI y cubre los 26 endpoints; casos en verde; cobertura ≥ 90 %; Sonar sin issues nuevos |
 | **4. Front: base (TDD)** | Proyecto Angular 22 en `frontend/` con Vitest; `AuthService`, interceptor, guard, pantalla de login, layout, manejo global de errores HTTP | CP-AUTH-11 a 16 en verde; cobertura del front ≥ 90 %; `ng lint` y `ng build` sin errores; login real contra el back funcionando |
 | **5. Front: módulos (TDD)** | Pantallas de clientes, membresías, pagos, accesos y reportes con sus servicios y validadores | Todos los casos UF de la sección 3 en verde; cobertura del front ≥ 90 %; cada pantalla probada manualmente contra el back |
 | **6. E2E Playwright** | `e2e/` con `playwright.config.ts` (Chromium y Firefox, `webServer` para back y front), flujos FE-01 a FE-04 | 0 fallos en ambos navegadores; reporte HTML generado; trazas solo en fallos; datos únicos por ejecución |
@@ -448,8 +448,8 @@ Dependencias nuevas a instalar en la fase 3 (no ahora): `helmet`, `cors`, `expre
 
 | Riesgo | Impacto | Mitigación |
 |---|---|---|
-| Al proteger todo con JWT, las pruebas de router e integración (unas 70 en `tests/*/*.router*.test.js`, `tests/integracion/` y `tests/app.test.js`) dejan de pasar | Alto | Middleware inyectable o helper `tokenDePrueba()` en `tests/`; adaptar en la misma fase 3 |
-| `src/config/db.js` fuerza `ssl: { rejectUnauthorized: false }` y PostgreSQL de Docker no tiene SSL | Alto (bloquea fases 2, 6 y 7) | Variable `DB_SSL=false` en local (fase 2) |
+| Al proteger todo con JWT, las pruebas que usan `crearApp` dejaban de pasar | Alto | **Resuelto (fase 2)**: solo afectó a `tests/app.test.js` y `tests/integracion/flujo.integracion.test.js` (los de router montan el router sin middleware); se les agregó el token con `tests/helpers/token.js` |
+| `src/config/db.js` forzaba SSL y PostgreSQL de Docker no tiene SSL | Alto | **Resuelto (fase 2)**: `DB_SSL` (y sin SSL por defecto con host local) |
 | El rate limit del login choca con JMeter | Medio | Límite configurable por entorno; prueba de 429 aparte |
 | bcrypt domina el tiempo del login bajo carga | Medio | Login una vez por hilo (*Once Only Controller*); hilo aparte para medir el login |
 | Datos de carga duplicados (cédula, email, pago del mismo día) generan 409 y ensucian el % de error | Medio | CSV de cédulas únicas, emails con contador, un cliente nuevo por iteración |
@@ -463,7 +463,7 @@ Dependencias nuevas a instalar en la fase 3 (no ahora): `helmet`, `cors`, `expre
 1. **Angular 22** (en P2 se usó 22.2.7 con Vitest 5 y el builder de pruebas de Angular): se usará la última 22.x estable.
 2. Estructura del repo: front en `frontend/`, E2E en `e2e/` (Playwright en TypeScript), JMeter en `pruebas/jmeter/`, ZAP en `pruebas/zap/`.
 3. Un solo usuario **administrador** creado por semilla (correo y contraseña por variables de entorno, nunca en el repo); no hay registro público.
-4. Login por **correo + contraseña**; respuesta 401 tanto para usuario inexistente como para clave mala (en P2 era 404/401).
+4. Login con `{ email, password }`; respuesta 401 `Credenciales inválidas` tanto para usuario inexistente como para clave mala (en P2 era 404/401).
 5. Token guardado en `sessionStorage` y enviado como `Authorization: Bearer` (no cookies, así no se necesita protección CSRF).
 6. JWT con expiración de 1 h y sin refresh token.
 7. Puertos: back 3000, front 4200.

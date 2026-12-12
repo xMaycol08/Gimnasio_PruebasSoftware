@@ -1,8 +1,8 @@
 # Matriz de trazabilidad: segundo parcial
 
-Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](plan-pruebas-parcial-2.md), sección 3), la herramienta, el archivo donde está o estará la prueba y su estado al 2026-12-12 (commit `aec54f8`).
+Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](plan-pruebas-parcial-2.md), sección 3), la herramienta, el archivo donde está o estará la prueba y su estado al 2026-12-12 (fase 2 cerrada sobre el commit `aec54f8`).
 
-- **Existe**: la prueba está en `tests/` y corre con `npm test`.
+- **Existe**: la prueba está en `tests/` y corre con `npm test` (o en `docs/postman/` y corre con `npm run test:postman`).
 - **Pendiente (Fn)**: se escribe en la fase *n* de la hoja de ruta.
 - Rutas del front relativas a `frontend/src/app/`; rutas E2E relativas a `e2e/tests/`.
 
@@ -15,9 +15,12 @@ Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](
 | RF-SYS-01 La API informa su estado y el de la base | E01, E02 | CP-SYS-01, 02, 03 | Jest + Supertest | `tests/app.test.js` | Existe |
 | RF-SYS-01 | E01 | CP-SYS-01 (smoke bajo carga) | JMeter | `pruebas/jmeter/gimnasio.jmx` | Pendiente (F7) |
 | RF-SYS-02 Rutas inexistentes y JSON mal formado responden en JSON | E26 | CP-SYS-04, 05 | Jest + Supertest | `tests/app.test.js` | Existe |
-| RF-AUTH-01 El administrador inicia sesión con correo y contraseña y recibe un JWT | E03 | CP-AUTH-01 a 04, 10 | Jest | `tests/auth/auth.servicio.test.js`, `tests/auth/auth.router.test.js` | Pendiente (F3) |
+| RF-AUTH-01 El administrador inicia sesión con correo y contraseña y recibe un JWT | E03 | CP-AUTH-01 a 04, 10 | Jest | `tests/auth/auth.validaciones.test.js`, `auth.token.test.js`, `auth.servicio.test.js`, `auth.router.test.js`, `auth.semilla.test.js`, `auth.repositorio.test.js`, `tests/integracion/auth.integracion.test.js` | Existe |
+| RF-AUTH-01 | E03 | CP-AUTH-01 a 04 | Postman / newman | `docs/postman/00-base.postman_collection.json` | Existe |
 | RF-AUTH-01 | E03 | CP-AUTH-01 | JMeter | `pruebas/jmeter/gimnasio.jmx` (grupo Login) | Pendiente (F7) |
-| RF-AUTH-02 Toda ruta `/api/*` salvo el login exige un JWT válido | E04 a E25 | CP-AUTH-05 a 08 | Jest + Supertest | `tests/auth/auth.middleware.test.js` | Pendiente (F3) |
+| RF-AUTH-02 Toda ruta `/api/*` salvo el login exige un JWT válido | E04 a E25 | CP-AUTH-05 a 08 | Jest + Supertest | `tests/auth/auth.middleware.test.js`, `tests/auth/auth.token.test.js`, `tests/integracion/auth.integracion.test.js` | Existe |
+| RF-AUTH-02 | E04 | CP-AUTH-05, 06, 08 | Postman / newman | `docs/postman/00-base.postman_collection.json` (las 7 colecciones envían el Bearer) | Existe |
+| RF-AUTH-04 Límite de intentos fallidos de login | E03 | CP-AUTH-09 | Jest + Supertest | `tests/seguridad/rate-limit.test.js` | Existe |
 | RF-AUTH-02 | E04 a E25 | CP-AUTH-05 (escaneo sin token) | ZAP | `pruebas/zap/openapi.json` | Pendiente (F8) |
 | RF-AUTH-03 El front guarda la sesión, adjunta el token y protege las rutas | — | CP-AUTH-11 a 16 | Vitest | `features/auth/login/login.spec.ts`, `core/auth/auth.service.spec.ts`, `core/auth/auth.interceptor.spec.ts`, `core/auth/auth.guard.spec.ts` | Pendiente (F4) |
 | RF-AUTH-03 | E03 | CP-AUTH-16, 17, 18 | Playwright | `01-login.spec.ts` | Pendiente (F6) |
@@ -101,10 +104,11 @@ Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](
 | RNF-REN-01 Carga: 50 usuarios, error 0 %, p95 dentro del umbral | sección 5 del plan | JMeter | `pruebas/jmeter/gimnasio.jmx`, `pruebas/jmeter/reportes/carga/` | Pendiente (F7) |
 | RNF-REN-02 Estrés: punto de quiebre documentado y recuperación | sección 5 del plan | JMeter | `pruebas/jmeter/reportes/estres-*/` | Pendiente (F7) |
 | RNF-REN-03 Pico: error ≤ 5 % y recuperación | sección 5 del plan | JMeter | `pruebas/jmeter/reportes/pico/` | Pendiente (F7) |
-| RNF-SEG-01 Cabeceras seguras, sin `X-Powered-By` | CP-SYS-06 | Jest + Supertest / ZAP | `tests/seguridad/cabeceras.test.js` / `pruebas/zap/reportes/` | Pendiente (F3, F8) |
-| RNF-SEG-02 CORS solo para el front | CP-SYS-07, 08 | Jest + Supertest / ZAP | `tests/seguridad/cors.test.js` | Pendiente (F3, F8) |
-| RNF-SEG-03 Límite de intentos de login y de tamaño de cuerpo | CP-AUTH-09, CP-SYS-09 | Jest + Supertest / ZAP | `tests/seguridad/rate-limit.test.js`, `tests/seguridad/limites.test.js` | Pendiente (F3, F8) |
-| RNF-SEG-04 Errores sin 500 por entradas fuera de rango | CP-SYS-10 | Jest + pg-mem / ZAP | `tests/seguridad/limites.test.js` | Pendiente (F3, F8) |
+| RNF-SEG-01 Cabeceras seguras, sin `X-Powered-By` | CP-SYS-06 | Jest + Supertest / ZAP | `tests/seguridad/cabeceras.test.js` / `pruebas/zap/reportes/` | Existe (Jest) · ZAP pendiente (F8) |
+| RNF-SEG-02 CORS solo para el front | CP-SYS-07, 08 | Jest + Supertest / ZAP | `tests/seguridad/cors.test.js` | Existe (Jest) · ZAP pendiente (F8) |
+| RNF-SEG-03 Límite de intentos de login y de tamaño de cuerpo | CP-AUTH-09, CP-SYS-09 | Jest + Supertest / ZAP | `tests/seguridad/rate-limit.test.js`, `tests/seguridad/limites.test.js`, `tests/config/seguridad.test.js` | Existe (Jest) · ZAP pendiente (F8) |
+| RNF-SEG-04 Errores sin 500 por entradas fuera de rango | CP-SYS-10 | Jest / ZAP | `tests/seguridad/limites.test.js` (verificado además contra Docker) | Existe (Jest) · ZAP pendiente (F8) |
+| RNF-INF-01 PostgreSQL local en Docker con el esquema y las migraciones, SSL configurable | CP-SYS-02 | Jest / Docker | `tests/config/db.ssl.test.js`, `docker-compose.yml` | Existe |
 | RNF-SEG-05 Re-escaneo con 0 High y 0 Medium | sección 6 del plan | ZAP | `pruebas/zap/reportes/zap-antes.html`, `zap-despues.html` | Pendiente (F8) |
 | RNF-COMP-01 La interfaz funciona en Chromium y Firefox | FE-01 a FE-04 | Playwright | `e2e/playwright.config.ts` | Pendiente (F6) |
 
@@ -114,14 +118,14 @@ Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](
 |---|---|---|---|---|---|---|---|---|
 | E01 `GET /health` | RF-SYS-01 | CP-SYS-01 | CP-SYS-04 | Existe | — | — | Pendiente | Pendiente |
 | E02 `GET /health/db` | RF-SYS-01 | CP-SYS-02 | CP-SYS-03 | Existe | — | — | — | Pendiente |
-| E03 `POST /api/auth/login` | RF-AUTH-01 | CP-AUTH-01 | CP-AUTH-02 a 04, 09 | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente |
-| E04 `GET /api/clientes` | RF-CLI-04 | CP-CLI-01 | CP-AUTH-05 | Existe (401 pendiente) | Pendiente | Pendiente | — | Pendiente |
+| E03 `POST /api/auth/login` | RF-AUTH-01 | CP-AUTH-01 | CP-AUTH-02 a 04, 09 | Existe | Pendiente | Pendiente | Pendiente | Pendiente |
+| E04 `GET /api/clientes` | RF-CLI-04 | CP-CLI-01 | CP-AUTH-05 | Existe | Pendiente | Pendiente | — | Pendiente |
 | E05 `GET /api/clientes/:id` | RF-CLI-04 | CP-CLI-02 | CP-CLI-03, 04 | Existe | — | — | Pendiente | Pendiente |
 | E06 `POST /api/clientes` | RF-CLI-01, 02 | CP-CLI-05 | CP-CLI-06 a 15 | Existe (08-10 pendientes) | Pendiente | Pendiente | Pendiente | Pendiente |
 | E07 `PUT /api/clientes/:id` | RF-CLI-03 | CP-CLI-16 | CP-CLI-17, 18 | Existe | Pendiente | Pendiente | — | Pendiente |
 | E08 `DELETE /api/clientes/:id` | RF-CLI-05 | CP-CLI-19 | CP-CLI-20, 21 | Existe | Pendiente | Pendiente | — | Pendiente |
 | E09 `POST /api/membresias` | RF-MEM-01 | CP-MEM-01 | CP-MEM-02 a 07 | Existe (03, 04 pendientes) | Pendiente | Pendiente | — | Pendiente |
-| E10 `GET /api/membresias` | RF-MEM-02 | CP-MEM-08 | CP-AUTH-05 | Existe (401 pendiente) | Pendiente | Pendiente | — | Pendiente |
+| E10 `GET /api/membresias` | RF-MEM-02 | CP-MEM-08 | CP-AUTH-05 | Existe | Pendiente | Pendiente | — | Pendiente |
 | E11 `GET /api/membresias/:id` | RF-MEM-02 | CP-MEM-09 | CP-MEM-10 | Existe | — | — | — | Pendiente |
 | E12 `PUT /api/membresias/:id` | RF-MEM-03 | CP-MEM-11 | CP-MEM-12 | Existe | Pendiente | Pendiente | — | Pendiente |
 | E13 `DELETE /api/membresias/:id` | RF-MEM-04 | CP-MEM-13 | CP-MEM-14 | Existe | Pendiente | Pendiente | — | Pendiente |
@@ -132,7 +136,7 @@ Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](
 | E18 `PATCH /api/pagos/:id/estado` | RF-PAG-03 | CP-PAG-12 | CP-PAG-13, 14 | Existe | Pendiente | Pendiente | — | Pendiente |
 | E19 `POST /api/accesos/entrada` | RF-ACC-01 | CP-ACC-01 | CP-ACC-04 a 08, 13 | Existe (13 pendiente) | Pendiente | Pendiente | Pendiente | Pendiente |
 | E20 `POST /api/accesos/salida` | RF-ACC-02 | CP-ACC-02 | CP-ACC-09, 10 | Existe | Pendiente | Pendiente | Pendiente | Pendiente |
-| E21 `GET /api/accesos/dentro` | RF-ACC-03 | CP-ACC-11 | CP-AUTH-05 | Existe (401 pendiente) | Pendiente | Pendiente | Pendiente | Pendiente |
+| E21 `GET /api/accesos/dentro` | RF-ACC-03 | CP-ACC-11 | CP-AUTH-05 | Existe | Pendiente | Pendiente | Pendiente | Pendiente |
 | E22 `GET /api/accesos` | RF-ACC-04 | CP-ACC-12 | CP-ACC-12 | Existe | Pendiente | — | — | Pendiente |
 | E23 `GET /api/reportes/vencimientos/por-vencer` | RF-REP-01 | CP-REP-01 | CP-REP-02 | Existe | Pendiente | Pendiente | Pendiente | Pendiente |
 | E24 `GET /api/reportes/vencimientos/morosos` | RF-REP-02 | CP-REP-03 | CP-REP-04 | Existe | Pendiente | — | — | Pendiente |
