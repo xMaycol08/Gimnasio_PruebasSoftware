@@ -34,3 +34,15 @@ Este documento registra los dos defectos intencionales introducidos en el módul
 ### 2. Prueba que lo detecta
 - **Archivo:** `tests/membresia/membresia.validaciones.test.js`
 - **Nombre de la prueba:** `normaliza el nombre a minúsculas para evitar duplicados por capitalización`
+## Corrección (parcial 1)
+
+| Defecto | Antes | Ahora |
+|---|---|---|
+| 1. Precio 0 | `precio < 0` | `precio <= 0` |
+| 2. Nombre sin normalizar | `nombre.trim()` | `nombre.trim().toLowerCase()` |
+
+- Pruebas que ahora pasan: `rechaza precio igual a 0 lanzando ErrorValidacion` y `normaliza el nombre a minúsculas para evitar duplicados por capitalización`.
+- **Excepción a la regla de no editar pruebas:** `acepta datos correctos y recorta espacios del nombre` esperaba `'Mensual'`, es decir, el comportamiento defectuoso, y contradecía la prueba del defecto 2. Se cambió solo esa aserción a `'mensual'`, con aprobación del equipo.
+- Se recuperaron las 10 pruebas del commit `355d0b4` (revertido en el PR #15) como archivos nuevos: `tests/membresia/membresia.servicio.recuperados.test.js` (7) y `tests/membresia/membresia.router.recuperados.test.js` (3).
+- Por el mismo motivo, en `docs/postman/membresias.postman_collection.json` la aserción de «1. Crear Semanal» pasó de `'Semanal'` a `'semanal'` (aprobado).
+- Pendiente recomendado: `database/migraciones/001-integridad.sql` agrega un índice único sobre `LOWER(nombre)`.

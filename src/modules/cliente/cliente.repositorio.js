@@ -31,11 +31,12 @@ async function buscarPorCedula(cedula, excluirId = null) {
   return resultado.rows[0] || null;
 }
 
+// Corrección parcial 1: antes `WHERE email = $1` distinguía mayúsculas, ahora compara con LOWER().
 async function buscarPorEmail(email, excluirId = null) {
   const resultado = await db.query(
     `SELECT id_cliente, nombre, cedula, telefono, email
      FROM cliente
-     WHERE email = $1
+     WHERE LOWER(email) = LOWER($1)
      AND ($2::integer IS NULL OR id_cliente <> $2)
      LIMIT 1`,
     [email, excluirId]

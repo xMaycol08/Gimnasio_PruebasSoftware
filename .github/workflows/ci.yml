@@ -18,9 +18,11 @@ jobs:
       - run: npm ci
       - name: ESLint
         run: npm run lint
-      - name: Pruebas Jest con cobertura (mínimo 70 %)
+      - name: Pruebas Jest con cobertura (mínimo 90 %)
         run: npm run test:cov
+      # Corrección parcial 1: el reporte se sube aunque las pruebas o el umbral fallen.
       - name: Guardar reporte de cobertura
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: cobertura

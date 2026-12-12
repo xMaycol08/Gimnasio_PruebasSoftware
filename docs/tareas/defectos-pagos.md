@@ -23,3 +23,13 @@ Ejercicio de la materia: dos defectos introducidos a propósito en la vigencia d
 | **Técnica de prueba** | Tabla de decisión: estado (PAGADO, PENDIENTE, ANULADO) × fecha (dentro, fuera) |
 | **Pruebas que lo detectan** | `estado PENDIENTE con fecha dentro -> no vigente`, `estado ANULADO con fecha dentro -> no vigente` y `vencimientoVigente ignora los pagos anulados y pendientes` |
 | **Punto a corregir** | Agregar la condición `pago.estado === 'PAGADO'` |
+
+## Corrección (parcial 1)
+
+| Defecto | Antes | Ahora |
+|---|---|---|
+| 1. Día del vencimiento | `fecha < pago.fecha_vencimiento` | `fecha <= pago.fecha_vencimiento` |
+| 2. Pagos no PAGADOS | No se miraba el estado | `pago.estado === 'PAGADO' && …` |
+
+- Pruebas que ahora pasan: `esVigente: valores límite el día del vencimiento (último día vigente)`, `estado PENDIENTE con fecha 2026-03-15 -> vigente: false`, `estado ANULADO con fecha 2026-03-15 -> vigente: false` y `vencimientoVigente ignora los pagos anulados y pendientes`.
+- `vencimientoVigente` y `tieneMembresiaVigente` heredan la corrección porque usan `esVigente`.

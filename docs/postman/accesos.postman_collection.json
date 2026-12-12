@@ -7,7 +7,7 @@
   "variable": [
     {
       "key": "idCliente",
-      "value": "1"
+      "value": ""
     },
     {
       "key": "idAcceso",
@@ -23,6 +23,158 @@
     }
   ],
   "item": [
+    {
+      "name": "0a. Preparar: crear membresía de prueba (201)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Corrección parcial 1: la colección crea sus propios datos (antes usaba idCliente=1 fijo).",
+              "// Datos únicos en cada ejecución: así la colección se puede repetir sin choques con la base",
+              "const sufijo = Date.now().toString().slice(-8);",
+              "pm.collectionVariables.set('nombreMembresia', 'plan' + sufijo);",
+              "pm.collectionVariables.set('emailCliente', 'cliente' + sufijo + '@gym.com');",
+              "// Cédula ecuatoriana válida: provincia 17, tercer dígito 1, 6 dígitos al azar y dígito verificador",
+              "const base = '171' + String(Math.floor(Math.random() * 1e6)).padStart(6, '0');",
+              "let suma = 0;",
+              "for (let i = 0; i < 9; i++) { let v = Number(base[i]); if (i % 2 === 0) { v *= 2; if (v > 9) { v -= 9; } } suma += v; }",
+              "pm.collectionVariables.set('cedulaCliente', base + ((10 - (suma % 10)) % 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('idMembresia', pm.response.json().id_membresia);",
+              "pm.collectionVariables.set('precio', pm.response.json().precio);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/membresias",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "membresias"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"{{nombreMembresia}}\",\n  \"precio\": 30,\n  \"duracion_dias\": 30\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "0b. Preparar: crear cliente de prueba (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('idCliente', pm.response.json().id_cliente);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/clientes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "clientes"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Cliente de accesos\",\n  \"cedula\": \"{{cedulaCliente}}\",\n  \"telefono\": \"0999999999\",\n  \"email\": \"{{emailCliente}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "0c. Preparar: registrar pago vigente en la fecha de entrada (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+              "pm.test('Pago PAGADO que cubre la fecha de entrada', () => {",
+              "  const pago = pm.response.json();",
+              "  pm.expect(pago.estado).to.eql('PAGADO');",
+              "  pm.expect(pago.fecha_vencimiento >= pm.collectionVariables.get('fechaEntrada').slice(0, 10)).to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/pagos",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "pagos"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id_cliente\": {{idCliente}},\n  \"id_membresia\": {{idMembresia}},\n  \"fecha_pago\": \"2026-03-01\",\n  \"monto\": {{precio}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
     {
       "name": "1. POST /api/accesos/entrada (201 Éxito)",
       "request": {
@@ -133,7 +285,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"id_cliente\": {{idCliente}}\n}"
+          "raw": "{\n  \"id_cliente\": {{idCliente}},\n  \"fecha_hora\": \"{{fechaEntrada}}\"\n}"
         },
         "url": "{{baseUrl}}/api/accesos/entrada"
       },

@@ -5,7 +5,7 @@ describe('Validaciones de membresia', () => {
   test('acepta datos correctos y recorta espacios del nombre', () => {
     const datos = { nombre: '  Mensual  ', precio: 30, duracion_dias: 30 };
     const resultado = validarMembresia(datos);
-    expect(resultado.nombre).toBe('Mensual');
+    expect(resultado.nombre).toBe('mensual'); // Corrección parcial 1: antes 'Mensual', ahora el nombre se normaliza a minúsculas
     expect(resultado.precio).toBe(30);
   });
 

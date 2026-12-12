@@ -42,7 +42,7 @@
               "pm.test('Devuelve la membresia creada', () => {",
               "  const body = pm.response.json();",
               "  pm.expect(body).to.have.property('id_membresia');",
-              "  pm.expect(body.nombre).to.include('Semanal');",
+              "  pm.expect(body.nombre).to.include('semanal');",
               "  pm.collectionVariables.set('idMembresiaSemanal', body.id_membresia);",
               "});"
             ]

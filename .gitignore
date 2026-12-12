@@ -10,6 +10,7 @@ node_modules/
 coverage/
 .scannerwork/
 .nyc_output/
+reporte-verificacion/
 
 # Logs
 *.log
