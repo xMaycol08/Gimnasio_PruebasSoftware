@@ -23,7 +23,13 @@ const obtenerPool = () => {
   return pool;
 };
 
-const query = (texto, parametros = []) => obtenerPool().query(texto, parametros);
+// Corrección parcial 1: antes node-pg serializaba los Date en hora local ('...T05:00:00-05:00') y la
+// columna TIMESTAMP (sin zona) descartaba el offset: se guardaba con 5 h de desfase en Ecuador.
+// Ahora los Date se envían como ISO en UTC, coherente con el parser de TIMESTAMP de arriba.
+const aParametroBD = (valor) => (valor instanceof Date ? valor.toISOString() : valor);
+
+const query = (texto, parametros = []) =>
+  obtenerPool().query(texto, parametros.map(aParametroBD));
 
 const cerrar = async () => {
   if (pool) {
