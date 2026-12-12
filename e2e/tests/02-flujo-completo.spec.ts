@@ -108,9 +108,10 @@ test('FE-01 VÁLIDO: del alta del cliente al reporte de asistencia, de principio
   await test.step('7b. Reporte de asistencia: 1 visita cerrada (CP-REP-07, CP-REP-08)', async () => {
     await page.getByTestId('pestana-asistencia').click();
     await expect(page).toHaveURL(/\/reportes\/asistencia$/);
-    // Hasta mañana: la API compara la hora de entrada guardada en UTC (ver hallazgo en la guía, fase 5).
+    // Fase 7 (excepción autorizada): con la fecha de negocio (APP_TZ) la visita cuenta hoy a cualquier
+    // hora; ya no hace falta consultar hasta mañana.
     await page.getByTestId('campo-desde').fill(hoy);
-    await page.getByTestId('campo-hasta').fill(fechaISO(1));
+    await page.getByTestId('campo-hasta').fill(hoy);
     await page.getByTestId('boton-consultar').click();
 
     const fila = page.getByTestId(`fila-asistencia-${cliente.id_cliente}`);
