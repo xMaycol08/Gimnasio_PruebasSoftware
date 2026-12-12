@@ -6,7 +6,7 @@ import { NotificacionService } from '../../core/notificaciones/notificacion.serv
 interface Seccion {
   id: string;
   etiqueta: string;
-  ruta?: string;
+  ruta: string;
 }
 
 /** Marco de las pantallas privadas: barra lateral, cabecera y avisos de éxito. */
@@ -25,13 +25,12 @@ export class Shell {
   readonly usuario = this.auth.usuario;
   readonly menuAbierto = signal(false);
 
-  // Sin ruta = módulo de la fase 4 (se muestra deshabilitado).
   readonly secciones: Seccion[] = [
     { id: 'clientes', etiqueta: 'Clientes', ruta: '/clientes' },
     { id: 'membresias', etiqueta: 'Membresías', ruta: '/membresias' },
-    { id: 'pagos', etiqueta: 'Pagos' },
-    { id: 'accesos', etiqueta: 'Accesos' },
-    { id: 'reportes', etiqueta: 'Reportes' },
+    { id: 'pagos', etiqueta: 'Pagos', ruta: '/pagos' },
+    { id: 'accesos', etiqueta: 'Accesos', ruta: '/accesos' },
+    { id: 'reportes', etiqueta: 'Reportes', ruta: '/reportes' },
   ];
 
   alternarMenu(): void {

@@ -4,7 +4,7 @@ import { Shell } from './layout/shell/shell';
 
 const TITULO = 'Gimnasio';
 
-// Las pantallas se cargan bajo demanda. Pagos, accesos y reportes llegan en la fase 4.
+// Las pantallas se cargan bajo demanda. Pagos, accesos y reportes se agregaron en la fase 4.
 export const routes: Routes = [
   {
     path: 'login',
@@ -50,6 +50,44 @@ export const routes: Routes = [
         title: `Editar membresía · ${TITULO}`,
         loadComponent: () =>
           import('./features/membresias/membresia-form/membresia-form').then((m) => m.MembresiaForm),
+      },
+      {
+        path: 'pagos',
+        title: `Pagos · ${TITULO}`,
+        loadComponent: () => import('./features/pagos/pagos-lista/pagos-lista').then((m) => m.PagosLista),
+      },
+      {
+        // ?cliente=&membresia= llegan como input() para «Renovar».
+        path: 'pagos/nuevo',
+        title: `Registrar pago · ${TITULO}`,
+        loadComponent: () => import('./features/pagos/pago-form/pago-form').then((m) => m.PagoForm),
+      },
+      {
+        path: 'accesos',
+        title: `Accesos · ${TITULO}`,
+        loadComponent: () =>
+          import('./features/accesos/control-acceso/control-acceso').then((m) => m.ControlAcceso),
+      },
+      {
+        path: 'reportes',
+        loadComponent: () => import('./features/reportes/reportes').then((m) => m.Reportes),
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'vencimientos' },
+          {
+            path: 'vencimientos',
+            title: `Reporte de vencimientos · ${TITULO}`,
+            loadComponent: () =>
+              import('./features/reportes/reporte-vencimientos/reporte-vencimientos').then(
+                (m) => m.ReporteVencimientos,
+              ),
+          },
+          {
+            path: 'asistencia',
+            title: `Reporte de asistencia · ${TITULO}`,
+            loadComponent: () =>
+              import('./features/reportes/reporte-asistencia/reporte-asistencia').then((m) => m.ReporteAsistencia),
+          },
+        ],
       },
     ],
   },

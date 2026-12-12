@@ -8,21 +8,15 @@
       <ul class="menu">
         @for (seccion of secciones; track seccion.id) {
           <li>
-            @if (seccion.ruta) {
-              <a
-                class="menu-enlace"
-                [routerLink]="seccion.ruta"
-                routerLinkActive="activo"
-                ariaCurrentWhenActive="page"
-                (click)="cerrarMenu()"
-                [attr.data-testid]="'nav-' + seccion.id"
-                >{{ seccion.etiqueta }}</a
-              >
-            } @else {
-              <span class="menu-enlace deshabilitado" aria-disabled="true" [attr.data-testid]="'nav-' + seccion.id">
-                {{ seccion.etiqueta }} <span class="insignia">Próximamente</span>
-              </span>
-            }
+            <a
+              class="menu-enlace"
+              [routerLink]="seccion.ruta"
+              routerLinkActive="activo"
+              ariaCurrentWhenActive="page"
+              (click)="cerrarMenu()"
+              [attr.data-testid]="'nav-' + seccion.id"
+              >{{ seccion.etiqueta }}</a
+            >
           </li>
         }
       </ul>

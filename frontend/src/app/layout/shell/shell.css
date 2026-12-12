@@ -64,19 +64,6 @@ a.menu-enlace:hover {
   box-shadow: inset 3px 0 0 #5eead4;
 }
 
-.menu-enlace.deshabilitado {
-  cursor: not-allowed;
-  color: #94a3b8;
-}
-
-.insignia {
-  padding: 0.1rem 0.45rem;
-  border-radius: 999px;
-  background: #1e293b;
-  font-size: 0.7rem;
-  color: #cbd5e1;
-}
-
 .contenido {
   display: flex;
   flex-direction: column;

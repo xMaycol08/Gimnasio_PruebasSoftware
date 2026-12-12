@@ -37,24 +37,25 @@ describe('Shell', () => {
     expect(textoDe(html, 'usuario-actual')).toBe(EMAIL_ADMIN);
   });
 
-  it('debe enlazar Clientes y Membresías cuando se renderiza la barra lateral', () => {
+  it.each([
+    ['clientes', '/clientes'],
+    ['membresias', '/membresias'],
+    ['pagos', '/pagos'],
+    ['accesos', '/accesos'],
+    ['reportes', '/reportes'],
+  ])('debe enlazar %s a %s en la barra lateral', (modulo, ruta) => {
+    // Arrange
+    const enlace = porTestId(html, `nav-${modulo}`);
+
     // Assert
-    expect(porTestId(html, 'nav-clientes')?.getAttribute('href')).toBe('/clientes');
-    expect(porTestId(html, 'nav-membresias')?.getAttribute('href')).toBe('/membresias');
+    expect(enlace?.getAttribute('href')).toBe(ruta);
+    expect(enlace?.hasAttribute('aria-disabled')).toBe(false);
   });
 
-  it.each(['pagos', 'accesos', 'reportes'])(
-    'debe mostrar %s deshabilitado y marcado como próximamente',
-    (modulo) => {
-      // Arrange
-      const enlace = porTestId(html, `nav-${modulo}`);
-
-      // Assert
-      expect(enlace?.getAttribute('aria-disabled')).toBe('true');
-      expect(enlace?.hasAttribute('href')).toBe(false);
-      expect(enlace?.textContent).toContain('Próximamente');
-    },
-  );
+  it('debe no mostrar módulos como próximamente cuando todos están disponibles', () => {
+    // Assert
+    expect(porTestId(html, 'barra-lateral')?.textContent).not.toContain('Próximamente');
+  });
 
   it('debe cerrar la sesión y volver a /login cuando se pulsa Cerrar sesión', () => {
     // Act

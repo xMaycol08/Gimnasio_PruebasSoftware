@@ -68,6 +68,10 @@ describe('App', () => {
     ['/clientes/nuevo', 'formulario-cliente'],
     ['/membresias', 'boton-nueva-membresia'],
     ['/membresias/nueva', 'formulario-membresia'],
+    ['/pagos', 'boton-nuevo-pago'],
+    ['/pagos/nuevo', 'titulo-formulario'],
+    ['/accesos', 'estado-cargando'],
+    ['/reportes/asistencia', 'filtros-asistencia'],
   ])('debe cargar la pantalla de %s cuando hay sesión', async (url, testId) => {
     // Arrange
     auth.token.mockReturnValue(TOKEN_FALSO);
@@ -78,7 +82,31 @@ describe('App', () => {
     harness.detectChanges();
 
     // Assert
+    expect(TestBed.inject(Router).url).toBe(url);
     expect(porTestId(harness.routeNativeElement!, testId)).not.toBeNull();
+  });
+
+  it('debe abrir el reporte de vencimientos cuando se entra a /reportes', async () => {
+    // Arrange
+    auth.token.mockReturnValue(TOKEN_FALSO);
+    const harness = await RouterTestingHarness.create();
+
+    // Act
+    await harness.navigateByUrl('/reportes');
+
+    // Assert
+    expect(TestBed.inject(Router).url).toBe('/reportes/vencimientos');
+  });
+
+  it('debe redirigir a /login cuando se entra a /pagos sin sesión', async () => {
+    // Arrange
+    const harness = await RouterTestingHarness.create();
+
+    // Act
+    await harness.navigateByUrl('/pagos');
+
+    // Assert
+    expect(TestBed.inject(Router).url).toBe('/login');
   });
 
   it('debe volver al inicio cuando la ruta no existe', async () => {
