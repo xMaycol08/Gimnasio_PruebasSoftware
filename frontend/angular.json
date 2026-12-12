@@ -82,7 +82,7 @@
               "src/app/app.routes.ts",
               "src/**/*.spec.ts"
             ],
-            "coverageReporters": ["html", "lcov", "text-summary"],
+            "coverageReporters": ["html", ["lcov", { "projectRoot": ".." }], "text-summary"],
             "coverageThresholds": {
               "statements": 90,
               "branches": 90,
