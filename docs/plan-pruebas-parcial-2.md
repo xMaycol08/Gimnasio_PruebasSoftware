@@ -1,12 +1,12 @@
 # Plan de pruebas: segundo parcial
 
-Sistema de Gestión de Gimnasio / Control de Membresías. Rama `feat/parcial-2`. Fecha de elaboración: 2026-12-12. Actualizado al cerrar la fase 2 (auth JWT, seguridad y Docker) y la fase 3 (front Angular base: login, layout, clientes y membresías con Vitest; 249 pruebas, 100 % de cobertura).
+Sistema de Gestión de Gimnasio / Control de Membresías. Rama `feat/parcial-2`. Fecha de elaboración: 2026-12-12. Actualizado al cerrar la fase 4 (F2: auth JWT, seguridad y Docker; F3: front base con clientes y membresías; F4: front de pagos, accesos y reportes con Vitest, 444 pruebas y 100 % de cobertura, y `ng lint`). Las fases se numeran como en la hoja de ruta de la sección 7 (F0 a F8).
 
 Documentos relacionados:
 - [`matriz-trazabilidad.md`](matriz-trazabilidad.md): requisito → caso → herramienta → archivo → estado.
 - [`estrategia-tdd-front.md`](estrategia-tdd-front.md): ciclo TDD, patrón AAA y convenciones del front.
 
-> Este documento sale de leer el código real (`src/`, `database/`, `tests/`, `docs/postman/`) en el commit `aec54f8`. Todo lo marcado como **Existe** se comprobó en `tests/`. Lo marcado como **Pendiente** se construye en las fases 2 a 8.
+> Este documento sale de leer el código real (`src/`, `database/`, `tests/`, `docs/postman/`) en el commit `aec54f8`. Todo lo marcado como **Existe** se comprobó en `tests/`. Lo marcado como **Pendiente (Fn)** se construye en la fase *n* de la hoja de ruta (sección 7).
 
 ---
 
@@ -105,54 +105,54 @@ Comportamientos transversales: JSON mal formado → 400 (`entity.parse.failed`);
 
 | ID | Descripción | Tipo | Entrada | Resultado esperado | Nivel | Estado |
 |---|---|---|---|---|---|---|
-| CP-SYS-01 | Salud de la API | VÁLIDO | `GET /health` | 200 `estado: ok` | IB, JM (smoke) | Existe `tests/app.test.js` · JM pendiente (F7) |
+| CP-SYS-01 | Salud de la API | VÁLIDO | `GET /health` | 200 `estado: ok` | IB, JM (smoke) | Existe `tests/app.test.js` · JM pendiente (F6) |
 | CP-SYS-02 | Salud de la base | VÁLIDO | `GET /health/db` | 200 `baseDeDatos: conectada` | IB | Existe `tests/app.test.js` |
 | CP-SYS-03 | Base caída | ERRÓNEO | `GET /health/db` con la base sin responder | 500 genérico, sin pila | IB | Existe `tests/app.test.js` |
-| CP-SYS-04 | Ruta inexistente | ERRÓNEO | `GET /api/no-existe` | 404 JSON | IB, ZAP | Existe `tests/app.test.js` · ZAP pendiente (F8) |
+| CP-SYS-04 | Ruta inexistente | ERRÓNEO | `GET /api/no-existe` | 404 JSON | IB, ZAP | Existe `tests/app.test.js` · ZAP pendiente (F6) |
 | CP-SYS-05 | JSON mal formado | ERRÓNEO | `POST /api/clientes` con `{nombre:` | 400 `no es un JSON válido` | IB, ZAP | Existe `tests/app.test.js` |
-| CP-SYS-06 | Cabeceras de seguridad presentes | VÁLIDO | Cualquier respuesta | `X-Content-Type-Options: nosniff`, CSP con `frame-ancestors 'none'`, sin `X-Powered-By` | IB, ZAP | Existe `tests/seguridad/cabeceras.test.js` · ZAP pendiente (F8) |
-| CP-SYS-07 | CORS restringido | ERRÓNEO | `Origin: http://evil.example` | Sin `Access-Control-Allow-Origin` | IB, ZAP | Existe `tests/seguridad/cors.test.js` · ZAP pendiente (F8) |
+| CP-SYS-06 | Cabeceras de seguridad presentes | VÁLIDO | Cualquier respuesta | `X-Content-Type-Options: nosniff`, CSP con `frame-ancestors 'none'`, sin `X-Powered-By` | IB, ZAP | Existe `tests/seguridad/cabeceras.test.js` · ZAP pendiente (F6) |
+| CP-SYS-07 | CORS restringido | ERRÓNEO | `Origin: http://evil.example` | Sin `Access-Control-Allow-Origin` | IB, ZAP | Existe `tests/seguridad/cors.test.js` · ZAP pendiente (F6) |
 | CP-SYS-08 | CORS del front permitido | VÁLIDO | `Origin: http://localhost:4200` (preflight `OPTIONS`) | 204 con `Access-Control-Allow-Origin: http://localhost:4200` | IB | Existe `tests/seguridad/cors.test.js` |
-| CP-SYS-09 | Cuerpo demasiado grande | ERRÓNEO | `POST /api/clientes` con > 10 kb | 413 JSON genérico | IB, ZAP | Existe `tests/seguridad/limites.test.js` · ZAP pendiente (F8) |
-| CP-SYS-10 | Id fuera del rango de `INTEGER` | ERRÓNEO | `GET /api/clientes/99999999999` (y en membresías, pagos, accesos) | 400 `Un valor numérico está fuera del rango permitido` (antes **500**: `22003` no se traducía) | IB (pg-mem), ZAP | Existe `tests/seguridad/limites.test.js` (verificado contra Docker: antes 500, ahora 400) · ZAP pendiente (F8) |
+| CP-SYS-09 | Cuerpo demasiado grande | ERRÓNEO | `POST /api/clientes` con > 10 kb | 413 JSON genérico | IB, ZAP | Existe `tests/seguridad/limites.test.js` · ZAP pendiente (F6) |
+| CP-SYS-10 | Id fuera del rango de `INTEGER` | ERRÓNEO | `GET /api/clientes/99999999999` (y en membresías, pagos, accesos) | 400 `Un valor numérico está fuera del rango permitido` (antes **500**: `22003` no se traducía) | IB (pg-mem), ZAP | Existe `tests/seguridad/limites.test.js` (verificado contra Docker: antes 500, ahora 400) · ZAP pendiente (F6) |
 
 ### 3.2 Autenticación (CP-AUTH), módulo nuevo
 
 | ID | Descripción | Tipo | Entrada | Resultado esperado | Nivel | Estado |
 |---|---|---|---|---|---|---|
-| CP-AUTH-01 | Login correcto del administrador | VÁLIDO | `POST /api/auth/login` `{email: admin@gimnasio.local, password: ***}` | 200 `{token, expiresIn: 3600}`; el JWT trae `sub`, `rol: admin`, `exp` | UB, IB, JM | Existe `tests/auth/auth.servicio.test.js`, `auth.token.test.js`, `auth.router.test.js`, `tests/integracion/auth.integracion.test.js`, Postman `00-base` · JM pendiente (F7) |
+| CP-AUTH-01 | Login correcto del administrador | VÁLIDO | `POST /api/auth/login` `{email: admin@gimnasio.local, password: ***}` | 200 `{token, expiresIn: 3600}`; el JWT trae `sub`, `rol: admin`, `exp` | UB, IB, JM | Existe `tests/auth/auth.servicio.test.js`, `auth.token.test.js`, `auth.router.test.js`, `tests/integracion/auth.integracion.test.js`, Postman `00-base` · JM pendiente (F6) |
 | CP-AUTH-02 | Contraseña incorrecta | ERRÓNEO | correo válido, contraseña mala | 401 `Credenciales inválidas` (mismo mensaje que usuario inexistente) | UB, IB | Existe `tests/auth/auth.servicio.test.js`, `auth.router.test.js`, `tests/integracion/auth.integracion.test.js`, Postman `00-base` |
 | CP-AUTH-03 | Usuario inexistente | ERRÓNEO | correo no registrado | 401 con el mismo mensaje y tiempo similar (no permite enumerar usuarios) | UB, IB | Existe `tests/auth/auth.servicio.test.js` (compara un hash de relleno), `tests/integracion/auth.integracion.test.js`, Postman `00-base` |
 | CP-AUTH-04 | Datos de login inválidos | ERRÓNEO | sin cuerpo, correo sin `@`, contraseña vacía, tipos no string | 400 | UB, IB | Existe `tests/auth/auth.validaciones.test.js`, `auth.servicio.test.js`, `auth.router.test.js`, Postman `00-base` |
-| CP-AUTH-05 | Endpoint protegido sin token | ERRÓNEO | `GET /api/clientes` sin `Authorization` | 401 | IB, ZAP | Existe `tests/auth/auth.middleware.test.js`, `tests/integracion/auth.integracion.test.js`, Postman `00-base` · ZAP pendiente (F8) |
-| CP-AUTH-06 | Token con firma inválida o manipulado | ERRÓNEO | `Bearer <token alterado>` o `alg: none` | 401 | UB, IB, ZAP | Existe `tests/auth/auth.token.test.js`, `auth.middleware.test.js`, Postman `00-base` · ZAP pendiente (F8) |
+| CP-AUTH-05 | Endpoint protegido sin token | ERRÓNEO | `GET /api/clientes` sin `Authorization` | 401 | IB, ZAP | Existe `tests/auth/auth.middleware.test.js`, `tests/integracion/auth.integracion.test.js`, Postman `00-base` · ZAP pendiente (F6) |
+| CP-AUTH-06 | Token con firma inválida o manipulado | ERRÓNEO | `Bearer <token alterado>` o `alg: none` | 401 | UB, IB, ZAP | Existe `tests/auth/auth.token.test.js`, `auth.middleware.test.js`, Postman `00-base` · ZAP pendiente (F6) |
 | CP-AUTH-07 | Token expirado | ERRÓNEO | JWT con `exp` en el pasado | 401 | UB | Existe `tests/auth/auth.token.test.js`, `auth.middleware.test.js` |
 | CP-AUTH-08 | Token válido da acceso | VÁLIDO | `Bearer <token>` | 200 en `GET /api/clientes` | IB | Existe `tests/auth/auth.middleware.test.js`, `tests/integracion/auth.integracion.test.js`, Postman `00-base` |
-| CP-AUTH-09 | Límite de intentos de login | ERRÓNEO | 11 logins fallidos en 1 min desde la misma IP (`RATE_LIMIT_LOGIN_MAX=10`, configurable) | 429 en el 11.º con `Retry-After`; con `RATE_LIMIT_ENABLED=false` nunca 429 | IB, ZAP | Existe `tests/seguridad/rate-limit.test.js` · ZAP pendiente (F8) |
+| CP-AUTH-09 | Límite de intentos de login | ERRÓNEO | 11 logins fallidos en 1 min desde la misma IP (`RATE_LIMIT_LOGIN_MAX=10`, configurable) | 429 en el 11.º con `Retry-After`; con `RATE_LIMIT_ENABLED=false` nunca 429 | IB, ZAP | Existe `tests/seguridad/rate-limit.test.js` · ZAP pendiente (F6) |
 | CP-AUTH-10 | La contraseña se guarda con hash | VÁLIDO | Semilla del admin | La columna guarda un hash bcrypt, nunca el texto plano | UB | Existe `tests/auth/auth.semilla.test.js`, `tests/integracion/auth.integracion.test.js` |
 | CP-AUTH-11 | Formulario de login: validaciones | ERRÓNEO | correo vacío o mal formado, contraseña vacía | Botón deshabilitado y mensajes bajo cada campo | UF | Existe (F3) `frontend/src/app/features/auth/login/login.spec.ts` |
 | CP-AUTH-12 | Login guarda el token y navega | VÁLIDO | respuesta 200 simulada | `AuthService` guarda el token y navega a `/clientes` | UF | Existe (F3) `core/auth/auth.service.spec.ts`, `features/auth/login/login.spec.ts` |
 | CP-AUTH-13 | Login muestra el error del servidor | ERRÓNEO | respuesta 401 simulada | Mensaje `Credenciales inválidas`, sigue en `/login` | UF | Existe (F3) `features/auth/login/login.spec.ts` (también 429) |
 | CP-AUTH-14 | Interceptor agrega el Bearer | VÁLIDO | petición a `/api/*` con sesión | Cabecera `Authorization: Bearer <token>`; no la agrega fuera de la API | UF | Existe (F3) `core/auth/auth.interceptor.spec.ts` |
 | CP-AUTH-15 | Interceptor ante 401 | ERRÓNEO | respuesta 401 simulada | Cierra la sesión y redirige a `/login` | UF | Existe (F3) `core/auth/auth.interceptor.spec.ts` |
-| CP-AUTH-16 | Guard de rutas | ERRÓNEO / VÁLIDO | ir a `/clientes` sin sesión / con sesión | Redirige a `/login` / deja pasar | UF, E2E | UF existe (F3) `core/auth/auth.guard.spec.ts`, `app.spec.ts` · E2E pendiente (F6) `e2e/tests/01-login.spec.ts` |
-| CP-AUTH-17 | Login E2E correcto y logout | FLUJO | credenciales del admin semilla | Entra al panel; al salir vuelve a `/login` y no puede regresar con "atrás" | E2E | Pendiente (F6) |
-| CP-AUTH-18 | Login E2E con credenciales malas | ERRÓNEO | contraseña incorrecta | Mensaje de error visible, sin token en `localStorage`/`sessionStorage` | E2E | Pendiente (F6) |
+| CP-AUTH-16 | Guard de rutas | ERRÓNEO / VÁLIDO | ir a `/clientes` sin sesión / con sesión | Redirige a `/login` / deja pasar | UF, E2E | UF existe (F3) `core/auth/auth.guard.spec.ts`, `app.spec.ts` · E2E pendiente (F5) `e2e/tests/01-login.spec.ts` |
+| CP-AUTH-17 | Login E2E correcto y logout | FLUJO | credenciales del admin semilla | Entra al panel; al salir vuelve a `/login` y no puede regresar con "atrás" | E2E | Pendiente (F5) |
+| CP-AUTH-18 | Login E2E con credenciales malas | ERRÓNEO | contraseña incorrecta | Mensaje de error visible, sin token en `localStorage`/`sessionStorage` | E2E | Pendiente (F5) |
 
 ### 3.3 Clientes (CP-CLI)
 
 | ID | Descripción | Tipo | Entrada | Resultado esperado | Nivel | Estado |
 |---|---|---|---|---|---|---|
-| CP-CLI-01 | Listar clientes | VÁLIDO | `GET /api/clientes` | 200 lista | IB, UF, E2E | Existe `tests/cliente/cliente.router.test.js`, `cliente.servicio.test.js` · UF existe (F3) `features/clientes/cliente.service.spec.ts`, `clientes-lista.spec.ts` · E2E pendiente (F6) |
+| CP-CLI-01 | Listar clientes | VÁLIDO | `GET /api/clientes` | 200 lista | IB, UF, E2E | Existe `tests/cliente/cliente.router.test.js`, `cliente.servicio.test.js` · UF existe (F3) `features/clientes/cliente.service.spec.ts`, `clientes-lista.spec.ts` · E2E pendiente (F5) |
 | CP-CLI-02 | Consultar cliente existente | VÁLIDO | `GET /api/clientes/1` | 200 cliente | IB | Existe `cliente.router.test.js` |
 | CP-CLI-03 | Id inválido | ERRÓNEO | `abc`, `0`, `-1`, `1.5` | 400 | IB | Existe `cliente.router.test.js` (`test.each`), `flujo.integracion.test.js` (paso 9) |
 | CP-CLI-04 | Cliente inexistente | ERRÓNEO | `GET /api/clientes/9999` | 404 | UB, IB | Existe `cliente.router.test.js`, `cliente.servicio.test.js` |
 | CP-CLI-05 | Crear cliente válido | VÁLIDO | `{nombre: "Ana Pérez", cedula: "1710034065", telefono: "0999999999", email: "Ana@Mail.com"}` | 201; email guardado en minúsculas | UB, IB, UF, E2E, JM | Existe `cliente.router.test.js`, `cliente.validaciones.test.js`, `flujo.integracion.test.js` · UF existe (F3) `cliente-form.spec.ts`, `cliente.service.spec.ts` · E2E/JM pendientes |
 | CP-CLI-06 | Cédula con longitud distinta de 10 o con letras | ERRÓNEO | `171003406`, `17100340651`, `17100340AB` | 400 `La cédula debe tener 10 dígitos` | UB, UF | Existe `cliente.validaciones.test.js` · UF existe (F3) `cedula.validator.spec.ts`, `cliente-form.spec.ts` |
 | CP-CLI-07 | Dígito verificador incorrecto | ERRÓNEO | `1710034064` | 400 `La cédula no es válida` | UB, UF, E2E | Existe `cliente.validaciones.test.js` · UF existe (F3) `cedula.validator.spec.ts`, `cliente-form.spec.ts` · E2E pendiente |
-| CP-CLI-08 | Provincia inválida | ERRÓNEO | `2510034065` (provincia 25), `0010034065` | 400 `La provincia de la cédula no es válida` | UB | **Pendiente** (F3): hoy no hay prueba explícita |
-| CP-CLI-09 | Tercer dígito ≥ 6 | ERRÓNEO | `1760034065` | 400 `El tercer dígito...` | UB | **Pendiente** (F3) |
-| CP-CLI-10 | Provincia 30 (ecuatorianos en el exterior) | VÁLIDO | cédula válida con prefijo `30` | 201 | UB | **Pendiente** (F3) |
+| CP-CLI-08 | Provincia inválida | ERRÓNEO | `2510034065` (provincia 25), `0010034065` | 400 `La provincia de la cédula no es válida` | UB | **Pendiente** (F7): hoy no hay prueba explícita |
+| CP-CLI-09 | Tercer dígito ≥ 6 | ERRÓNEO | `1760034065` | 400 `El tercer dígito...` | UB | **Pendiente** (F7) |
+| CP-CLI-10 | Provincia 30 (ecuatorianos en el exterior) | VÁLIDO | cédula válida con prefijo `30` | 201 | UB | **Pendiente** (F7) |
 | CP-CLI-11 | Teléfono fuera de rango | ERRÓNEO | 6 y 16 dígitos | 400 | UB | Existe `cliente.validaciones.test.js` (valores límite 6/7/15/16) |
 | CP-CLI-12 | Email inválido | ERRÓNEO | `sin-arroba`, `a@b`, 121 caracteres | 400 | UB, UF | Existe (sin arroba, sin dominio) · 121 caracteres: UF existe (F3) `correo.validator.spec.ts`, UB pendiente |
 | CP-CLI-13 | Nombre vacío o > 100 | ERRÓNEO | `"   "`, 101 caracteres | 400 | UB, UF | Existe `cliente.validaciones.test.js` · UF existe (F3) `texto.validator.spec.ts`, `cliente-form.spec.ts` |
@@ -162,7 +162,7 @@ Comportamientos transversales: JSON mal formado → 400 (`entity.parse.failed`);
 | CP-CLI-17 | Actualizar a cédula de otro cliente | ERRÓNEO | `PUT` con cédula ajena | 409 | UB | Existe `cliente.servicio.test.js` (duplicado) |
 | CP-CLI-18 | Actualizar inexistente | ERRÓNEO | `PUT /api/clientes/9999` | 404 | UB | Existe `cliente.servicio.test.js` |
 | CP-CLI-19 | Eliminar cliente sin dependencias | VÁLIDO | `DELETE /api/clientes/1` | 204 | IB, UF, E2E | Existe `cliente.router.test.js` · UF existe (F3) `clientes-lista.spec.ts` · E2E pendiente |
-| CP-CLI-20 | Eliminar cliente con pagos o accesos | ERRÓNEO | `DELETE` de cliente con pago | 409 | UB, IB (pg-mem) | Existe `cliente.servicio.test.js` · IB pg-mem pendiente (F3) |
+| CP-CLI-20 | Eliminar cliente con pagos o accesos | ERRÓNEO | `DELETE` de cliente con pago | 409 | UB, IB (pg-mem) | Existe `cliente.servicio.test.js` · IB pg-mem pendiente (F7) |
 | CP-CLI-21 | Eliminar inexistente | ERRÓNEO | `DELETE /api/clientes/9999` | 404 | UB | Existe `cliente.servicio.test.js` |
 | CP-CLI-22 | Formulario: validador de cédula del front | ERRÓNEO / VÁLIDO | mismos datos que CP-CLI-06 a 10 | El validador `cedulaEcuatoriana` replica la regla del back | UF | Existe (F3) `frontend/src/app/shared/validadores/cedula.validator.spec.ts` (con cédulas ficticias comprobadas contra el back) |
 | CP-CLI-23 | Formulario: muestra el 409 del back | ERRÓNEO | respuesta 409 simulada | Mensaje `La cédula ya está registrada` sin perder lo escrito | UF | Existe (F3) `features/clientes/cliente-form/cliente-form.spec.ts` |
@@ -173,7 +173,7 @@ Comportamientos transversales: JSON mal formado → 400 (`entity.parse.failed`);
 |---|---|---|---|---|---|---|
 | CP-MEM-01 | Crear membresía | VÁLIDO | `{nombre:" Mensual ", precio:30, duracion_dias:30}` | 201, nombre `mensual` | UB, IB, UF, E2E, JM | Existe `membresia.router.test.js`, `membresia.validaciones.test.js` · UF existe (F3) `membresia-form.spec.ts` · E2E/JM pendientes |
 | CP-MEM-02 | Precio 0 o negativo | ERRÓNEO | `precio: 0`, `-5` | 400 | UB, IB | Existe `membresia.validaciones.test.js`, `membresia.router.test.js` |
-| CP-MEM-03 | Precio en el límite superior | ERRÓNEO / VÁLIDO | `1000000` / `999999.99` | 400 / 201 | UB | **Pendiente** (F3) |
+| CP-MEM-03 | Precio en el límite superior | ERRÓNEO / VÁLIDO | `1000000` / `999999.99` | 400 / 201 | UB | **Pendiente** (F7) |
 | CP-MEM-04 | Precio como texto | ERRÓNEO | `precio: "30"` | 400 | UB, UF | UF existe (F3) `numero.validator.spec.ts` · UB **pendiente** |
 | CP-MEM-05 | Duración no entera o ≤ 0 | ERRÓNEO | `1.5`, `0` | 400 | UB | Existe (decimal) · `0` pendiente |
 | CP-MEM-06 | Nombre vacío o > 30 | ERRÓNEO | `""`, 31 caracteres | 400 | UB, UF | Existe (vacío) · 31 caracteres: UF existe (F3) `membresia-form.spec.ts`, UB pendiente |
@@ -185,59 +185,59 @@ Comportamientos transversales: JSON mal formado → 400 (`entity.parse.failed`);
 | CP-MEM-12 | Actualizar inexistente o a nombre repetido | ERRÓNEO | `PUT /9999` / nombre ajeno | 404 / 409 | UB | Existe `membresia.servicio.test.js` |
 | CP-MEM-13 | Eliminar sin pagos | VÁLIDO | `DELETE /api/membresias/1` | 204 | IB | Existe `membresia.router.test.js` |
 | CP-MEM-14 | Eliminar con pagos o inexistente | ERRÓNEO | `DELETE` con pago / `9999` | 409 / 404 | UB, IB | Existe `membresia.router.test.js`, `membresia.servicio.test.js` |
-| CP-MEM-15 | Pantalla de membresías | VÁLIDO / ERRÓNEO | crear, editar y eliminar desde el front; mostrar 409 | Tabla actualizada; mensaje de error | UF, E2E | UF existe (F3) `membresias-lista.spec.ts`, `membresia-form.spec.ts` · E2E pendiente (F6) |
+| CP-MEM-15 | Pantalla de membresías | VÁLIDO / ERRÓNEO | crear, editar y eliminar desde el front; mostrar 409 | Tabla actualizada; mensaje de error | UF, E2E | UF existe (F3) `membresias-lista.spec.ts`, `membresia-form.spec.ts` · E2E pendiente (F5) |
 
 ### 3.5 Pagos (CP-PAG)
 
 | ID | Descripción | Tipo | Entrada | Resultado esperado | Nivel | Estado |
 |---|---|---|---|---|---|---|
-| CP-PAG-01 | Registrar pago | VÁLIDO | `{id_cliente:1, id_membresia:1, fecha_pago:"2026-12-12", monto:30}` | 201, estado `PAGADO`, vencimiento `2027-01-11` | UB, IB, UF, E2E, JM | Existe `pago.servicio.test.js`, `pago.router.test.js`, `flujo.integracion.test.js` (paso 4) · UF/E2E/JM pendientes |
-| CP-PAG-02 | Pago `PENDIENTE` | VÁLIDO | `estado: "PENDIENTE"` | 201, no da vigencia | UB | Existe `pago.servicio.test.js` |
-| CP-PAG-03 | Renovación anticipada | FLUJO | segundo pago mientras sigue vigente | El nuevo periodo empieza al vencer el actual | UB, E2E | Existe `pago.servicio.test.js` · E2E pendiente |
-| CP-PAG-04 | Datos inválidos | ERRÓNEO | sin cuerpo, `fecha_pago: "2026-02-30"`, monto `0`, `10.123`, `"30"`, `1000000`, estado `X` | 400 | UB, IB | Existe `pago.validaciones.test.js`, `pago.router.test.js` |
-| CP-PAG-05 | Cliente o membresía inexistente | ERRÓNEO | `id_cliente: 9999` / `id_membresia: 9999` | 404 | UB, IB | Existe `pago.servicio.test.js`, `pago.router.test.js`, `flujo.integracion.test.js` (paso 5) |
-| CP-PAG-06 | Monto distinto del precio | ERRÓNEO | `monto: 25` con precio 30 | 422 | UB, IB, E2E | Existe `pago.servicio.test.js`, `pago.router.test.js` · E2E pendiente |
-| CP-PAG-07 | Pago duplicado | ERRÓNEO | mismo cliente, membresía y fecha | 409 (un pago `ANULADO` no cuenta) | UB, IB, E2E | Existe `pago.servicio.test.js`, `pago.router.test.js` · E2E pendiente |
-| CP-PAG-08 | Listar pagos (todos o por cliente) | VÁLIDO / ERRÓNEO | `?id_cliente=1` / `?id_cliente=abc` | 200 / 400 | IB, UF | Existe `pago.router.test.js` · UF pendiente |
+| CP-PAG-01 | Registrar pago | VÁLIDO | `{id_cliente:1, id_membresia:1, fecha_pago:"2026-12-12", monto:30}` | 201, estado `PAGADO`, vencimiento `2027-01-11` | UB, IB, UF, E2E, JM | Existe `pago.servicio.test.js`, `pago.router.test.js`, `flujo.integracion.test.js` (paso 4) · E2E/JM pendientes · UF existe (F4) `features/pagos/pago.service.spec.ts`, `pago-form.spec.ts` |
+| CP-PAG-02 | Pago `PENDIENTE` | VÁLIDO | `estado: "PENDIENTE"` | 201, no da vigencia | UB, UF | Existe `pago.servicio.test.js` · UF existe (F4) `pago-form.spec.ts` (aviso de pendiente) |
+| CP-PAG-03 | Renovación anticipada | FLUJO | segundo pago mientras sigue vigente | El nuevo periodo empieza al vencer el actual | UB, E2E, UF | Existe `pago.servicio.test.js` · E2E pendiente · UF existe (F4) `pago-form.spec.ts` (vencimiento encadenado y aviso), `pagos-lista.spec.ts` (Renovar) |
+| CP-PAG-04 | Datos inválidos | ERRÓNEO | sin cuerpo, `fecha_pago: "2026-02-30"`, monto `0`, `10.123`, `"30"`, `1000000`, estado `X` | 400 | UB, IB, UF | Existe `pago.validaciones.test.js`, `pago.router.test.js` · UF existe (F4) `features/pagos/pago.service.spec.ts`, `pago-form.spec.ts`, `shared/validadores/numero.validator.spec.ts`, `fecha.validator.spec.ts` |
+| CP-PAG-05 | Cliente o membresía inexistente | ERRÓNEO | `id_cliente: 9999` / `id_membresia: 9999` | 404 | UB, IB, UF | Existe `pago.servicio.test.js`, `pago.router.test.js`, `flujo.integracion.test.js` (paso 5) · UF existe (F4) `features/pagos/pago.service.spec.ts`, `pago-form.spec.ts` |
+| CP-PAG-06 | Monto distinto del precio | ERRÓNEO | `monto: 25` con precio 30 | 422 | UB, IB, E2E, UF | Existe `pago.servicio.test.js`, `pago.router.test.js` · E2E pendiente · UF existe (F4) `features/pagos/pago.service.spec.ts`, `pago-form.spec.ts` |
+| CP-PAG-07 | Pago duplicado | ERRÓNEO | mismo cliente, membresía y fecha | 409 (un pago `ANULADO` no cuenta) | UB, IB, E2E, UF | Existe `pago.servicio.test.js`, `pago.router.test.js` · E2E pendiente · UF existe (F4) `features/pagos/pago.service.spec.ts`, `pago-form.spec.ts` |
+| CP-PAG-08 | Listar pagos (todos o por cliente) | VÁLIDO / ERRÓNEO | `?id_cliente=1` / `?id_cliente=abc` | 200 / 400 | IB, UF | Existe `pago.router.test.js` · UF existe (F4) `features/pagos/pago.service.spec.ts`, `pagos-lista.spec.ts` |
 | CP-PAG-09 | Consultar pago | VÁLIDO / ERRÓNEO | `/1` / `/9999` / `/abc` | 200 / 404 / 400 | UB, IB | Existe `pago.router.test.js`, `pago.servicio.test.js` |
-| CP-PAG-10 | Vigencia en los límites | VÁLIDO | día del pago, día del vencimiento, día siguiente | `true`, `true`, `false` | UB, IB | Existe `pago.vigencia.test.js`, `pago.vigencia.limites.test.js`, `pago.router.test.js` |
-| CP-PAG-11 | Vigencia con fecha inválida o cliente inexistente | ERRÓNEO | `?fecha=2026-13-01` / cliente 9999 | 400 / 404 | IB | Existe `pago.router.test.js` |
-| CP-PAG-12 | Transiciones permitidas | VÁLIDO | `PENDIENTE→PAGADO`, `PAGADO→ANULADO` | 200 | UB, IB, UF | Existe `pago.servicio.test.js`, `pago.router.test.js` · UF pendiente |
-| CP-PAG-13 | Transición prohibida | ERRÓNEO | `ANULADO→PAGADO` | 422 | UB, IB, E2E | Existe `pago.servicio.test.js`, `pago.router.test.js`, `flujo.integracion.test.js` (paso 10) · E2E pendiente |
-| CP-PAG-14 | Estado inválido, sin cuerpo o pago inexistente | ERRÓNEO | `{estado:"X"}`, `{}`, `/9999` | 400 / 400 / 404 | IB | Existe `pago.router.test.js` |
-| CP-PAG-15 | Formulario de pago: autocompleta el monto | VÁLIDO | elegir membresía en el combo | El monto toma el precio de la membresía; se muestra el vencimiento devuelto | UF | Pendiente (F5) `pago-form.spec.ts` |
+| CP-PAG-10 | Vigencia en los límites | VÁLIDO | día del pago, día del vencimiento, día siguiente | `true`, `true`, `false` | UB, IB, UF | Existe `pago.vigencia.test.js`, `pago.vigencia.limites.test.js`, `pago.router.test.js` · UF existe (F4) `features/pagos/pago.service.spec.ts`, `estado-pago.spec.ts` (día del vencimiento) |
+| CP-PAG-11 | Vigencia con fecha inválida o cliente inexistente | ERRÓNEO | `?fecha=2026-13-01` / cliente 9999 | 400 / 404 | IB, UF | Existe `pago.router.test.js` · UF existe (F4) `features/pagos/pago.service.spec.ts` |
+| CP-PAG-12 | Transiciones permitidas | VÁLIDO | `PENDIENTE→PAGADO`, `PAGADO→ANULADO` | 200 | UB, IB, UF | Existe `pago.servicio.test.js`, `pago.router.test.js` · UF existe (F4) `features/pagos/pago.service.spec.ts`, `pagos-lista.spec.ts`, `estado-pago.spec.ts` |
+| CP-PAG-13 | Transición prohibida | ERRÓNEO | `ANULADO→PAGADO` | 422 | UB, IB, E2E, UF | Existe `pago.servicio.test.js`, `pago.router.test.js`, `flujo.integracion.test.js` (paso 10) · E2E pendiente · UF existe (F4) `features/pagos/pago.service.spec.ts`, `pagos-lista.spec.ts`, `estado-pago.spec.ts` |
+| CP-PAG-14 | Estado inválido, sin cuerpo o pago inexistente | ERRÓNEO | `{estado:"X"}`, `{}`, `/9999` | 400 / 400 / 404 | IB, UF | Existe `pago.router.test.js` · UF existe (F4) `features/pagos/pago.service.spec.ts`, `pagos-lista.spec.ts` |
+| CP-PAG-15 | Formulario de pago: autocompleta el monto | VÁLIDO | elegir membresía en el combo | El monto toma el precio de la membresía; se muestra el vencimiento devuelto | UF | UF existe (F4) `pago-form.spec.ts` |
 
 ### 3.6 Accesos (CP-ACC)
 
 | ID | Descripción | Tipo | Entrada | Resultado esperado | Nivel | Estado |
 |---|---|---|---|---|---|---|
-| CP-ACC-01 | Entrada con membresía vigente | VÁLIDO | `{id_cliente:1}` | 201 acceso abierto | UB, IB, UF, E2E, JM | Existe `acceso.servicio.test.js`, `acceso.router.test.js`, `flujo.integracion.test.js` (paso 7) · UF/E2E/JM pendientes |
-| CP-ACC-02 | Salida con permanencia | VÁLIDO | `{id_cliente:1}` tras la entrada | 200 con `permanencia_minutos` | UB, IB, E2E, JM | Existe (mismos archivos) · E2E/JM pendientes |
+| CP-ACC-01 | Entrada con membresía vigente | VÁLIDO | `{id_cliente:1}` | 201 acceso abierto | UB, IB, UF, E2E, JM | Existe `acceso.servicio.test.js`, `acceso.router.test.js`, `flujo.integracion.test.js` (paso 7) · E2E/JM pendientes · UF existe (F4) `features/accesos/acceso.service.spec.ts`, `control-acceso.spec.ts` |
+| CP-ACC-02 | Salida con permanencia | VÁLIDO | `{id_cliente:1}` tras la entrada | 200 con `permanencia_minutos` | UB, IB, E2E, JM, UF | Existe (mismos archivos) · E2E/JM pendientes · UF existe (F4) `features/accesos/acceso.service.spec.ts`, `control-acceso.spec.ts` |
 | CP-ACC-03 | Permanencia: valores límite | VÁLIDO | 0, 59, 60, 61 min, cruce de medianoche, 45 min 59 s | 0, 59, 60, 61, 45, 45 | UB | Existe `acceso.permanencia.test.js` |
-| CP-ACC-04 | `id_cliente` faltante o inválido | ERRÓNEO | `{}`, `{id_cliente:"abc"}`, `-1` | 400 | UB, IB | Existe `acceso.validaciones.test.js`, `acceso.router.test.js` |
+| CP-ACC-04 | `id_cliente` faltante o inválido | ERRÓNEO | `{}`, `{id_cliente:"abc"}`, `-1` | 400 | UB, IB, UF | Existe `acceso.validaciones.test.js`, `acceso.router.test.js` · UF existe (F4) `features/accesos/acceso.service.spec.ts`, `control-acceso.spec.ts` |
 | CP-ACC-05 | `fecha_hora` inválida | ERRÓNEO | `"ayer"`, `123` | 400 | UB | Existe `acceso.validaciones.test.js` |
-| CP-ACC-06 | Cliente inexistente | ERRÓNEO | `id_cliente: 9999` en entrada y salida | 404 | UB, IB | Existe `acceso.servicio.test.js`, `acceso.router.test.js` |
-| CP-ACC-07 | Membresía vencida o sin pago | ERRÓNEO | cliente sin pago / con pago vencido | 422 `Membresía vencida o inexistente` | UB, IB, E2E | Existe `acceso.servicio.test.js`, `acceso.router.test.js`, `flujo.integracion.test.js` (paso 3) · E2E pendiente |
-| CP-ACC-08 | Doble entrada | ERRÓNEO | dos `POST /entrada` seguidos | 409 | UB, IB, E2E | Existe `acceso.servicio.test.js`, `acceso.router.test.js` · E2E pendiente |
-| CP-ACC-09 | Salida sin entrada abierta | ERRÓNEO | `POST /salida` sin entrada / segunda salida | 409 | UB, IB | Existe `acceso.servicio.test.js`, `acceso.router.test.js` |
-| CP-ACC-10 | Salida anterior a la entrada | ERRÓNEO | `fecha_hora` de salida < entrada | 422 | UB, IB | Existe `acceso.servicio.test.js`, `acceso.router.test.js` |
-| CP-ACC-11 | Clientes dentro | VÁLIDO | `GET /api/accesos/dentro` | 200 con los de entrada abierta | UB, IB, UF, E2E | Existe `acceso.servicio.test.js`, `acceso.router.test.js` · UF/E2E pendientes |
-| CP-ACC-12 | Historial con y sin filtro | VÁLIDO / ERRÓNEO | `?id_cliente=1` / `?id_cliente=abc` | 200 / 400 | UB, IB | Existe `acceso.router.test.js`, `acceso.servicio.test.js` |
-| CP-ACC-13 | Dos entradas simultáneas (carrera) | ERRÓNEO | 2 `POST /entrada` concurrentes del mismo cliente | Solo una 201; la otra 409 (requiere el índice único parcial de `database/migraciones/001-integridad.sql`) | JM | Pendiente (F7): hoy la migración **no está aplicada**, se espera que falle |
-| CP-ACC-14 | Pantalla de control de acceso | VÁLIDO / ERRÓNEO | buscar cliente → Entrada / Salida; mostrar 422 y 409 | Mensajes claros y lista "dentro" actualizada | UF, E2E | Pendiente (F5, F6) |
+| CP-ACC-06 | Cliente inexistente | ERRÓNEO | `id_cliente: 9999` en entrada y salida | 404 | UB, IB, UF | Existe `acceso.servicio.test.js`, `acceso.router.test.js` · UF existe (F4) `features/accesos/acceso.service.spec.ts`, `control-acceso.spec.ts` |
+| CP-ACC-07 | Membresía vencida o sin pago | ERRÓNEO | cliente sin pago / con pago vencido | 422 `Membresía vencida o inexistente` | UB, IB, E2E, UF | Existe `acceso.servicio.test.js`, `acceso.router.test.js`, `flujo.integracion.test.js` (paso 3) · E2E pendiente · UF existe (F4) `features/accesos/acceso.service.spec.ts`, `control-acceso.spec.ts` |
+| CP-ACC-08 | Doble entrada | ERRÓNEO | dos `POST /entrada` seguidos | 409 | UB, IB, E2E, UF | Existe `acceso.servicio.test.js`, `acceso.router.test.js` · E2E pendiente · UF existe (F4) `features/accesos/acceso.service.spec.ts`, `control-acceso.spec.ts` |
+| CP-ACC-09 | Salida sin entrada abierta | ERRÓNEO | `POST /salida` sin entrada / segunda salida | 409 | UB, IB, UF | Existe `acceso.servicio.test.js`, `acceso.router.test.js` · UF existe (F4) `features/accesos/acceso.service.spec.ts`, `control-acceso.spec.ts` |
+| CP-ACC-10 | Salida anterior a la entrada | ERRÓNEO | `fecha_hora` de salida < entrada | 422 | UB, IB, UF | Existe `acceso.servicio.test.js`, `acceso.router.test.js` · UF existe (F4) `features/accesos/acceso.service.spec.ts` |
+| CP-ACC-11 | Clientes dentro | VÁLIDO | `GET /api/accesos/dentro` | 200 con los de entrada abierta | UB, IB, UF, E2E | Existe `acceso.servicio.test.js`, `acceso.router.test.js` · E2E pendiente · UF existe (F4) `features/accesos/acceso.service.spec.ts`, `control-acceso.spec.ts` |
+| CP-ACC-12 | Historial con y sin filtro | VÁLIDO / ERRÓNEO | `?id_cliente=1` / `?id_cliente=abc` | 200 / 400 | UB, IB, UF | Existe `acceso.router.test.js`, `acceso.servicio.test.js` · UF existe (F4) `features/accesos/acceso.service.spec.ts`, `control-acceso.spec.ts` |
+| CP-ACC-13 | Dos entradas simultáneas (carrera) | ERRÓNEO | 2 `POST /entrada` concurrentes del mismo cliente | Solo una 201; la otra 409 (requiere el índice único parcial de `database/migraciones/001-integridad.sql`) | JM | Pendiente (F6): hoy la migración **no está aplicada**, se espera que falle |
+| CP-ACC-14 | Pantalla de control de acceso | VÁLIDO / ERRÓNEO | buscar cliente → Entrada / Salida; mostrar 422 y 409 | Mensajes claros y lista "dentro" actualizada | UF, E2E | UF existe (F4) `control-acceso.spec.ts` · E2E pendiente (F5) |
 
 ### 3.7 Reportes (CP-REP)
 
 | ID | Descripción | Tipo | Entrada | Resultado esperado | Nivel | Estado |
 |---|---|---|---|---|---|---|
-| CP-REP-01 | Por vencer con valores por defecto | VÁLIDO | `GET /por-vencer` | 200, `dias: 7`, ordenado por vencimiento | UB, IB | Existe `reporte.vencimientos.servicio.test.js`, `reporte.vencimientos.router.test.js` |
-| CP-REP-02 | Por vencer con `dias` inválido | ERRÓNEO | `0`, `366`, `abc`, `1.5` | 400 | UB, IB | Existe (mismos archivos) |
-| CP-REP-03 | Morosos con motivo | VÁLIDO | `GET /morosos?fecha=...` | 200, `MEMBRESIA_VENCIDA` o `PAGO_PENDIENTE`; quien pagó por adelantado no aparece | UB, IB | Existe (mismos archivos) |
-| CP-REP-04 | Morosos con fecha inválida | ERRÓNEO | `?fecha=2026-02-30` | 400 | UB, IB | Existe |
-| CP-REP-05 | Asistencia por defecto (30 días) | VÁLIDO | `GET /api/reportes/asistencia` | 200 | UB, IB | Existe `reporte.asistencia.servicio.test.js`, `reporte.asistencia.router.test.js` |
-| CP-REP-06 | Asistencia con rango inválido | ERRÓNEO | formato malo, `desde > hasta`, más de 366 días | 400 | UB, IB | Existe (mismos archivos) |
+| CP-REP-01 | Por vencer con valores por defecto | VÁLIDO | `GET /por-vencer` | 200, `dias: 7`, ordenado por vencimiento | UB, IB, UF | Existe `reporte.vencimientos.servicio.test.js`, `reporte.vencimientos.router.test.js` · UF existe (F4) `features/reportes/reporte.service.spec.ts`, `reporte-vencimientos.spec.ts` |
+| CP-REP-02 | Por vencer con `dias` inválido | ERRÓNEO | `0`, `366`, `abc`, `1.5` | 400 | UB, IB, UF | Existe (mismos archivos) · UF existe (F4) `features/reportes/reporte.service.spec.ts`, `reporte-vencimientos.spec.ts` |
+| CP-REP-03 | Morosos con motivo | VÁLIDO | `GET /morosos?fecha=...` | 200, `MEMBRESIA_VENCIDA` o `PAGO_PENDIENTE`; quien pagó por adelantado no aparece | UB, IB, UF | Existe (mismos archivos) · UF existe (F4) `features/reportes/reporte.service.spec.ts`, `reporte-vencimientos.spec.ts` |
+| CP-REP-04 | Morosos con fecha inválida | ERRÓNEO | `?fecha=2026-02-30` | 400 | UB, IB, UF | Existe · UF existe (F4) `features/reportes/reporte.service.spec.ts`, `reporte-vencimientos.spec.ts` |
+| CP-REP-05 | Asistencia por defecto (30 días) | VÁLIDO | `GET /api/reportes/asistencia` | 200 | UB, IB, UF | Existe `reporte.asistencia.servicio.test.js`, `reporte.asistencia.router.test.js` · UF existe (F4) `features/reportes/reporte.service.spec.ts`, `reporte-asistencia.spec.ts` |
+| CP-REP-06 | Asistencia con rango inválido | ERRÓNEO | formato malo, `desde > hasta`, más de 366 días | 400 | UB, IB, UF | Existe (mismos archivos) · UF existe (F4) `features/reportes/reporte.service.spec.ts`, `reporte-asistencia.spec.ts`, `shared/validadores/fecha.validator.spec.ts` |
 | CP-REP-07 | Reportes reflejan datos reales | FLUJO | tras pago y accesos | El cliente aparece en por-vencer y en asistencia | IB, E2E | Existe `flujo.integracion.test.js` (paso 8) · E2E pendiente |
-| CP-REP-08 | Pantalla de reportes | VÁLIDO / ERRÓNEO | filtros de fechas; rango inválido | Tabla con datos / mensaje de validación sin llamar a la API | UF, E2E | Pendiente (F5, F6) |
+| CP-REP-08 | Pantalla de reportes | VÁLIDO / ERRÓNEO | filtros de fechas; rango inválido | Tabla con datos / mensaje de validación sin llamar a la API | UF, E2E | UF existe (F4) `features/reportes/reportes.spec.ts`, `reporte-vencimientos.spec.ts`, `reporte-asistencia.spec.ts` · E2E pendiente (F5) |
 
 ---
 
@@ -356,7 +356,7 @@ El reporte queda en `pruebas/jmeter/reportes/<perfil>/index.html` (Dashboard con
 
 ### 6.1 Alcance
 - Objetivo: **solo** `http://localhost:3000` (back con PostgreSQL de Docker y datos semilla). El front `http://localhost:4200` se escanea en pasivo (cabeceras del servidor de desarrollo no aplican a producción; se documenta).
-- Entrada: `pruebas/zap/openapi.json` (OpenAPI 3.0 del gimnasio, escrito en la fase 2 a partir del inventario de la sección 2, con ejemplos válidos para que ZAP llegue a la lógica y no se quede en 400).
+- Entrada: `pruebas/zap/openapi.json` (OpenAPI 3.0 del gimnasio, se escribe en la F6 a partir del inventario de la sección 2, con ejemplos válidos para que ZAP llegue a la lógica y no se quede en 400).
 - Fuera de alcance: Supabase, Docker, red del host.
 
 ### 6.2 Procedimiento
@@ -407,7 +407,7 @@ Dependencias instaladas en la fase 2: `helmet`, `cors`, `express-rate-limit`, `j
 |---|---|---|
 | API1 BOLA | Un único rol administrador: no hay objetos de otros usuarios | Documentar el supuesto; si aparecen más roles, revisar |
 | API2 Broken Authentication | Login nuevo | CP-AUTH-01 a 09 |
-| API3 Broken Object Property Level Authorization | Los servicios ya construyen el objeto validado (no hay asignación masiva de `id_*` ni de `fecha_vencimiento`) | Caso: enviar `fecha_vencimiento` en `POST /api/pagos` → se ignora (UB, F3) |
+| API3 Broken Object Property Level Authorization | Los servicios ya construyen el objeto validado (no hay asignación masiva de `id_*` ni de `fecha_vencimiento`) | Caso: enviar `fecha_vencimiento` en `POST /api/pagos` → se ignora (UB, F7) |
 | API4 Unrestricted Resource Consumption | Sin límites de cuerpo ni de tasa; listados sin paginación | Límite 10 kb, rate limit, JMeter (sección 5) |
 | API5 Broken Function Level Authorization | Todo es admin | Middleware en todas las rutas de escritura y lectura |
 | API6 Unrestricted Access to Sensitive Business Flows | Entrada/salida y pagos en ráfaga | Rate limit general; CP-ACC-13 |
@@ -428,10 +428,23 @@ Dependencias instaladas en la fase 2: `helmet`, `cors`, `express-rate-limit`, `j
 
 ---
 
-## 7. Hoja de ruta (fases 2 a 8)
+## 7. Hoja de ruta (F0 a F8)
 
-| Fase | Contenido | Definition of Done |
-|---|---|---|
+Numeración única para todo el parcial; las referencias «(Fn)» de este plan, de la matriz y de la guía de réplica usan estas fases.
+
+| Fase | Contenido | Definition of Done | Estado |
+|---|---|---|---|
+| **F0. Corrección del parcial 1** | Defectos del parcial 1 corregidos con sus pruebas (`docs/correccion-parcial-1.md`) | Cada defecto con prueba que falla antes y pasa después; Jest en verde | Hecha |
+| **F1. Plan de pruebas** | Este plan (inventario real de 26 endpoints, casos CP-*, flujos E2E, JMeter, ZAP), `matriz-trazabilidad.md` y `estrategia-tdd-front.md` | Cada endpoint con caso válido, erróneo y fila en la matriz (sección 9) | Hecha |
+| **F2. Back: JWT, seguridad y Docker** | `docker-compose.yml` con PostgreSQL 16 (puerto 5433) que carga `schema.sql` + migraciones 001 y 002; `DB_SSL` configurable; módulo `auth` (login JWT, middleware) y semilla idempotente del admin; helmet, CORS, rate limit, límite de cuerpo; tests adaptados con `tests/helpers/token.js`; Postman con login; `docs/guia-replica.md` | Docker *healthy* con 5 tablas; login devuelve token contra Docker; `npm run test:cov` ≥ 90 %; lint sin errores; newman 7 colecciones × 2 rondas sin fallos | Hecha |
+| **F3. Front: base, Clientes y Membresías (TDD)** | Angular 22 + Vitest en `frontend/`: `AuthService`, interceptor, guards, login, layout, errores HTTP en español, CRUD de clientes y membresías | CP-AUTH-11 a 16 y UF de clientes y membresías en verde; cobertura del front ≥ 90 %; `ng build` sin avisos; login real contra el back | Hecha (249 pruebas, 100 %) |
+| **F4. Front: Pagos, Accesos y Reportes (TDD)** | Pagos (lista con estado PAGADO/PENDIENTE/ANULADO/Vencido, registro con monto y vencimiento estimado, renovación y anulación), control de acceso (entrada, salida, dentro, historial) y reportes (vencimientos, morosos y asistencia); barra lateral completa; `ng lint` con angular-eslint | Casos UF de pagos, accesos y reportes en verde; cobertura del front ≥ 90 %; `ng build` y `ng lint` sin errores; flujo real con `curl.exe` contra Docker | Hecha (444 pruebas, 100 %) |
+| **F5. E2E con Playwright** | `e2e/` con `playwright.config.ts` (Chromium y Firefox, `webServer` para back y front), flujos FE-01 a FE-04 usando los `data-testid` del front | 0 fallos en ambos navegadores; reporte HTML; trazas solo en fallos; datos únicos por ejecución | Pendiente |
+| **F6. JMeter y OWASP ZAP** | `pruebas/jmeter/gimnasio.jmx`, CSV de cédulas y perfiles de la sección 5; `pruebas/zap/openapi.json`, escaneo antes/después (sección 6) | Reportes HTML de carga, estrés y pico con los criterios de 5.5; punto de quiebre documentado; ZAP con 0 High y 0 Medium en el re-escaneo | Pendiente |
+| **F7. Cobertura 90/90, SonarQube y CI** | Casos UB pendientes del back (CP-CLI-08 a 10, CP-MEM-03 a 06, CP-CLI-20 con pg-mem, API3 `fecha_vencimiento`); `sonar-project.properties` con `frontend/src` y `lcov` de ambos lados; CI con lint, Jest, Vitest y `ng lint` | Back y front ≥ 90 % en las 4 métricas; quality gate OK; CI en verde | Pendiente |
+| **F8. Informe final** | Informe con evidencias de todas las fases, README actualizado (el alcance ya no es «solo back-end») | Informe entregado; criterios CA-1 a CA-8 de la sección 1.3 verificados | Pendiente |
+
+---|---|---|
 | **2. Back listo para front, estrés y seguridad** (hecha) | `docker-compose.yml` con PostgreSQL 16 (puerto 5433) que carga `schema.sql` + migraciones 001 y 002; `DB_SSL` configurable; módulo `auth` (login JWT, middleware), semilla idempotente del admin; helmet, CORS, rate limit, límite de cuerpo; tests existentes adaptados con `tests/helpers/token.js`; Postman con login; `docs/guia-replica.md` | Docker *healthy* con 5 tablas; `npm run db:check` en verde; login devuelve token contra Docker; `npm run test:cov` ≥ 90 % en las 4 métricas; lint sin errores; newman 7 colecciones × 2 rondas sin fallos |
 | **3. Contrato y casos pendientes del back** | `pruebas/zap/openapi.json`; casos UB pendientes (CP-CLI-08 a 10, CP-MEM-03 a 06, CP-CLI-20 con pg-mem) | `openapi.json` valida en un linter OpenAPI y cubre los 26 endpoints; casos en verde; cobertura ≥ 90 %; Sonar sin issues nuevos |
 | **4. Front: base (TDD)** | Proyecto Angular 22 en `frontend/` con Vitest; `AuthService`, interceptor, guard, pantalla de login, layout, manejo global de errores HTTP | CP-AUTH-11 a 16 en verde; cobertura del front ≥ 90 %; `ng lint` y `ng build` sin errores; login real contra el back funcionando |
@@ -458,6 +471,8 @@ Dependencias instaladas en la fase 2: `helmet`, `cors`, `express-rate-limit`, `j
 | Puertos ocupados (3000 lo usan también P2 y Lab4) | Bajo | Cerrar esos proyectos; `PORT` configurable |
 | Ejecutar ZAP o JMeter contra Supabase por error | Alto | `.env` de Docker separado; verificar `GET /health/db` y la URL en el informe antes de cada corrida |
 | `pg-mem` no reproduce todos los errores de PostgreSQL (por ejemplo `22003`) | Bajo | Confirmar CP-SYS-10 contra Docker |
+| La entrada valida la vigencia con la fecha **UTC** (`extraerFechaYMD` usa `toISOString`), mientras pagos y reportes usan la fecha **local** del servidor (`hoy()`) | Medio | Detectado en la F4 al leer `acceso.servicio.js`: en Ecuador (UTC-5), desde las 19:00 la entrada se evalúa con el día siguiente, así que un cliente cuyo pago vence hoy sería rechazado con 422 esa noche. **No se modificó el back** (regla de la F4); se propone corregirlo y probarlo con un reloj fijo en la F7 |
+| Un pago con `fecha_pago` futura no cuenta para la vigencia ni para «por vencer» hasta esa fecha | Bajo | Comportamiento del back confirmado en la prueba real de la F4 (la renovación del mismo día con la misma membresía da 409 por duplicado). El front lo refleja: el vencimiento estimado y el aviso de renovación usan `GET /api/pagos/vigencia/:id?fecha=<fecha_pago>` |
 
 ### 8.2 Supuestos (a confirmar)
 1. **Angular 22** (en P2 se usó 22.2.7 con Vitest 5 y el builder de pruebas de Angular): se usará la última 22.x estable.

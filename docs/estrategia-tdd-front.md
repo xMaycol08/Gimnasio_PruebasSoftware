@@ -113,7 +113,7 @@ frontend/
         ├── shared/               ← piezas reutilizables sin estado
         │   ├── validadores/
         │   │   ├── cedula.validator.ts / .spec.ts      (CP-CLI-22)
-        │   │   └── fecha.validator.ts / .spec.ts
+        │   │   └── fecha.validator.ts / .spec.ts      (fechaValida, rangoFechas)
         │   └── modelos/          ← interfaces Cliente, Membresia, Pago, Acceso
         ├── features/             ← una carpeta por módulo del back
         │   ├── auth/login/login.ts / .html / .spec.ts  (CP-AUTH-11, 13)
@@ -122,9 +122,10 @@ frontend/
         │   │   ├── clientes-lista/clientes-lista.ts / .spec.ts
         │   │   └── cliente-form/cliente-form.ts / .spec.ts   (CP-CLI-23)
         │   ├── membresias/  (membresia.service, membresias-lista, membresia-form)
-        │   ├── pagos/       (pago.service, pagos-lista, pago-form)           (CP-PAG-15)
-        │   ├── accesos/     (accesos.service, control-acceso)                (CP-ACC-14)
-        │   └── reportes/    (reportes.service, reportes)                     (CP-REP-08)
+        │   ├── pagos/       (pago.service, estado-pago, pagos-lista, pago-form)        (CP-PAG-15)
+        │   ├── accesos/     (acceso.service, control-acceso)                           (CP-ACC-14)
+        │   └── reportes/    (reporte.service, reportes, reporte-vencimientos,
+        │                     reporte-asistencia)                                       (CP-REP-08)
         └── testing/          ← solo para pruebas (excluida de la cobertura)
             ├── datos.ts      ← CEDULA_VALIDA, MEMBRESIA_MENSUAL, TOKEN_FALSO…
             └── dom.ts        ← boton(), llenarFormulario(), textoDe()
@@ -161,7 +162,7 @@ Notas:
 cd frontend
 ng test                              # modo watch durante el ciclo TDD
 ng test --coverage --watch=false     # una corrida con cobertura (falla si baja de 90 %)
-ng lint
+ng lint                              # angular-eslint (F4): 0 errores
 ```
 
 La cobertura queda en `frontend/coverage/` (`lcov.info` para SonarQube e `index.html` para el informe).

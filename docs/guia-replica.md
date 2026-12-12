@@ -4,7 +4,7 @@ Paso a paso para repetir, verificar y exponer el trabajo del segundo parcial en 
 
 > **Secretos:** esta guía nunca muestra valores reales. Donde aparece `***`, va un valor que solo existe en tu `.env` local, que no se sube a Git.
 
-Fases: [2 (back)](#fase-2-back-end-con-jwt-seguridad-y-postgresql-en-docker) · [3 (front)](#fase-3-front-end-angular-con-vitest-tdd)
+Fases (numeración de la hoja de ruta del plan, sección 7): [F2 (back)](#fase-2-back-end-con-jwt-seguridad-y-postgresql-en-docker) · [F3 (front: clientes y membresías)](#fase-3-front-end-angular-con-vitest-tdd) · [F4 (front: pagos, accesos y reportes)](#fase-4-front-end-pagos-accesos-y-reportes) · [F5 a F8](#fases-siguientes)
 
 Documentos relacionados: [`plan-pruebas-parcial-2.md`](plan-pruebas-parcial-2.md) · [`matriz-trazabilidad.md`](matriz-trazabilidad.md) · [`estrategia-tdd-front.md`](estrategia-tdd-front.md)
 
@@ -231,7 +231,7 @@ Resultados de referencia (2026-12-12):
 
 ## Fase 3: front-end Angular con Vitest (TDD)
 
-Login JWT, layout, clientes y membresías en `frontend/`, conectado a la API real. Pagos, accesos y reportes aparecen en el menú como *Próximamente* (fase 4).
+Login JWT, layout, clientes y membresías en `frontend/`, conectado a la API real. Al cerrar esta fase, pagos, accesos y reportes aparecían en el menú como *Próximamente*; se habilitaron en la [fase 4](#fase-4-front-end-pagos-accesos-y-reportes).
 
 ### 1. Requisitos
 
@@ -392,19 +392,191 @@ Resultado de referencia (2026-12-12, API contra Docker): 16/16 pasos correctos: 
 
 ---
 
+## Fase 4: front-end, pagos, accesos y reportes
+
+Completa el front con los tres módulos que faltaban, conectados a la API real y hechos con TDD (Vitest, patrón Arrange-Act-Assert). La barra lateral ya no muestra *Próximamente*: los cinco módulos tienen ruta protegida por el guard.
+
+### 1. Qué se agregó
+
+| Pantalla | Ruta | Endpoints | Qué hace |
+|---|---|---|---|
+| Lista de pagos | `/pagos` | E15, E18 | Cliente, membresía, fecha de pago, vencimiento, monto y estado (**Pagado**, **Pendiente**, **Anulado** o **Vencido**, este último si un pago pagado ya pasó su vencimiento). Búsqueda por cliente, membresía o estado. Acciones según las transiciones del back: *Marcar pagado* (PENDIENTE → PAGADO), *Anular* con confirmación (PENDIENTE/PAGADO → ANULADO) y *Renovar* |
+| Registrar pago | `/pagos/nuevo` y `/pagos/nuevo?cliente=&membresia=` (Renovar) | E14, E16 | Combo de cliente (nombre · cédula) y de membresía (nombre · precio · días), fecha (hoy por defecto), estado Pagado/Pendiente y monto que **se autocompleta con el precio**. Resumen con monto, fecha y **vencimiento estimado**; si la membresía sigue vigente, avisa la **renovación anticipada** y encadena el vencimiento como el back. Al guardar, avisa «Pago registrado. Vence el dd/mm/aaaa» con la fecha que devolvió el back |
+| Accesos | `/accesos` | E19 a E22 | Registrar entrada o salida de un cliente; **Dentro ahora** (con salida en un clic); **Historial** con estado Abierto/Cerrado, permanencia en minutos y filtro por cliente (`?id_cliente=` en el back). Los rechazos se muestran con título: **Acceso denegado** (422, con enlace a registrar el pago de ese cliente), **Movimiento rechazado** (409) y **Cliente no encontrado** (404) |
+| Reporte de vencimientos | `/reportes/vencimientos` | E23, E24 | Filtros *días* (1 a 365, 7 por defecto) y *fecha* (hoy). Totales, tabla de **por vencer** (vence hoy / 1 día / n días) y de **morosos** con motivo (Membresía vencida / Pago pendiente) |
+| Reporte de asistencia | `/reportes/asistencia` | E25 | Filtros *desde* y *hasta* (últimos 30 días por defecto). Valida en el front `desde ≤ hasta` y rango ≤ 366 días **sin llamar a la API**. Visitas, minutos totales y accesos abiertos por cliente |
+
+Archivos nuevos (todos con su `.spec.ts` al lado):
+
+```
+frontend/src/app/
+├── core/http/api.service.ts            + patch() y parámetros de consulta
+├── shared/modelos/                     pago.ts · acceso.ts · reporte.ts
+├── shared/utilidades/fechas.ts         hoy, esFechaValida, sumarDias, diasEntre (copia de src/shared/fechas.js)
+├── shared/validadores/                 fecha.validator.ts (fechaValida, rangoFechas) · numero.validator.ts (+ maxDecimales)
+├── shared/ui/dialogo-confirmacion/     + textoConfirmar / textoOcupado («Anular», «Anulando…»)
+├── features/pagos/                     pago.service · estado-pago · pagos-lista · pago-form
+├── features/accesos/                   acceso.service · control-acceso
+└── features/reportes/                  reporte.service · reportes (pestañas) · reporte-vencimientos · reporte-asistencia
+```
+
+Otros cambios: rutas nuevas en `app.routes.ts`, barra lateral sin *Próximamente* (`layout/shell`), estilos de etiquetas de estado, `select`, resumen, filtros y pestañas en `styles.css`, y **`ng lint`** con angular-eslint (`frontend/eslint.config.js`, target `lint` en `angular.json`, script `npm run lint`). Dependencias nuevas, solo de desarrollo y solo en `frontend/package.json`: `angular-eslint` y las que instala su schematic (`eslint`, `typescript-eslint`, `@eslint/js`).
+
+Decisiones:
+- **Reglas copiadas del back**: fechas `YYYY-MM-DD` reales y suma de días (`src/shared/fechas.js`), monto > 0, < 1 000 000 y con 2 decimales como máximo (`pago.validaciones.js`), transiciones de estado (`TRANSICIONES`), días 1 a 365 y rango de asistencia ≤ 366 días con los mismos mensajes. Los datos de prueba son los de los tests del back.
+- **El front no inventa reglas de negocio**: el monto se puede editar (para que el 422 «monto distinto del precio» se pueda mostrar y probar en E2E) y el vencimiento que se informa al guardar es el que devuelve el back.
+- **Entrada y salida sin fecha**: el front envía solo `id_cliente`; la hora la pone el back, así la permanencia no depende del reloj del navegador.
+- Las horas de los accesos llegan en UTC (`...Z`) y se muestran en hora local (`dd/MM/yyyy HH:mm`); las fechas de pagos y reportes son texto y se muestran como `dd/MM/yyyy`.
+- **`data-testid` nuevos** para la fase 5 (Playwright): `nav-pagos`, `nav-accesos`, `nav-reportes`, `boton-nuevo-pago`, `tabla-pagos`, `fila-pago-<id>`, `estado-pago-<id>`, `boton-pagar-<id>`, `boton-anular-<id>`, `boton-renovar-<id>`, `formulario-pago`, `campo-id_cliente`, `campo-id_membresia`, `campo-fecha_pago`, `campo-estado`, `campo-monto`, `ayuda-monto`, `resumen-monto`, `resumen-fecha_pago`, `resumen-vencimiento`, `aviso-renovacion`, `aviso-pendiente`, `boton-entrada`, `boton-salida`, `boton-salida-<idCliente>`, `tabla-dentro`, `fila-dentro-<idCliente>`, `contador-dentro`, `estado-vacio-dentro`, `campo-filtro-cliente`, `tabla-accesos`, `fila-acceso-<id>`, `estado-acceso-<id>`, `titulo-rechazo`, `enlace-registrar-pago`, `pestana-vencimientos`, `pestana-asistencia`, `campo-dias`, `campo-fecha`, `campo-desde`, `campo-hasta`, `boton-consultar`, `error-rango`, `total-por-vencer`, `total-morosos`, `tabla-por-vencer`, `fila-por-vencer-<id>`, `restantes-<id>`, `tabla-morosos`, `fila-moroso-<id>`, `motivo-<id>`, `total-visitas`, `rango-reporte`, `tabla-asistencia`, `fila-asistencia-<id>`, `abiertos-<id>`, además de los comunes `mensaje-error`, `mensaje-exito`, `estado-cargando`, `estado-vacio`, `boton-guardar`, `boton-cancelar`, `boton-confirmar`.
+
+### 2. Arrancar back y front
+
+Igual que en la [fase 3, sección 4](#4-arrancar-back-y-front-para-verlo-en-el-navegador):
+
+```powershell
+# Terminal 1 (raíz)
+docker compose up -d postgres        # o comprobar con: docker compose ps  → healthy
+npm run seed:admin
+npm run dev                          # API en http://localhost:3000
+
+# Terminal 2
+cd frontend
+npm ci                               # la primera vez tras actualizar (angular-eslint es nuevo)
+npm start                            # http://localhost:4200
+```
+
+### 3. Probar cada pantalla a mano
+
+**Datos de ejemplo** (los mismos de las pruebas; nombres del equipo y datos de contacto inventados):
+
+| Qué | Valores |
+|---|---|
+| Membresía | `mensual`, precio 30, 30 días |
+| Clientes | Maycol Celi · `0100000009` · `maycol.celi@ejemplo.com` · `0990000001` |
+| | Rubén Bustos · `0200000008` · `ruben.bustos@ejemplo.com` |
+| | Andres Espinosa · `3000000004` · `andres.espinosa@ejemplo.com` |
+| | Danny Tiupul · `0150000008` · `danny.tiupul@ejemplo.com` |
+
+Crea primero la membresía y los cuatro clientes (Membresías y Clientes, fase 3). Después:
+
+**Pagos** (`Pagos → + Registrar pago`):
+1. **Pago válido (CP-PAG-01, 15)**: Maycol Celi + mensual. El monto se llena con 30 y el resumen muestra vencimiento = hoy + 30 días. Guardar → aviso verde «Pago registrado. Vence el …» y la fila con estado **Pagado**.
+2. **Renovación (CP-PAG-03)**: en la fila de Maycol, *Renovar* → el formulario viene con Maycol y mensual elegidos y avisa «Renovación anticipada: la membresía sigue vigente hasta el …». Cambia la fecha a mañana (hoy daría 409 por duplicado): el vencimiento estimado se encadena (hoy + 60).
+3. **Pago duplicado (CP-PAG-07)**: repite exactamente el pago del paso 1 → aviso rojo «Ya existe un pago de esa membresía para ese cliente en esa fecha» y el formulario conserva los datos.
+4. **Monto distinto (CP-PAG-06)**: Rubén + mensual, cambia el monto a 25 → «El monto debe ser igual al precio de la membresía (30)» (422).
+5. **Validaciones del front (CP-PAG-04)**: monto `0` o `10.123`, o fecha vacía → mensaje bajo el campo y *Guardar* deshabilitado.
+6. **Pendiente (CP-PAG-02)**: Rubén + mensual + estado *Pendiente* → aviso «Un pago pendiente no da acceso…». En la lista aparece **Pendiente** con *Marcar pagado*.
+7. **Vencido**: Andres + mensual con fecha de pago de hace 60 días → en la lista se ve **Vencido** (rojo).
+8. **Anulado (CP-PAG-12)**: Danny + mensual hoy; en la lista, *Anular* → diálogo «Anular pago» → *Anular* → **Anulado** (tachado) y ya sin acciones.
+
+**Accesos** (`Accesos`):
+1. **Entrada válida (CP-ACC-01)**: elige Maycol → *Registrar entrada* → aviso «Entrada registrada: Maycol Celi»; aparece en **Dentro ahora** y en el historial como **Abierto** / «En curso».
+2. **Doble entrada (CP-ACC-08)**: *Registrar entrada* otra vez → **Movimiento rechazado** · «El cliente ya tiene una entrada abierta» (409).
+3. **Salida (CP-ACC-02)**: botón *Registrar salida* de su fila en «Dentro ahora» → «Salida registrada: Maycol Celi · N min»; en el historial pasa a **Cerrado** con la permanencia.
+4. **Sin pago vigente (CP-ACC-07)**: elige Andres (vencido), Rubén (pendiente) o Danny (anulado) → *Registrar entrada* → **Acceso denegado** · «Membresía vencida o inexistente» (422) y el enlace «Registrar o renovar el pago de este cliente». Con Rubén: *Marcar pagado* en Pagos y vuelve a intentarlo → entra.
+5. **Salida sin entrada (CP-ACC-09)**: elige un cliente que no está dentro → *Registrar salida* → **Movimiento rechazado** (409).
+6. **Cliente inexistente (CP-ACC-06)**: el selector solo lista clientes existentes; para ver el 404, crea un cliente de prueba sin pagos, elígelo en Accesos, elimínalo desde Clientes en otra pestaña y pulsa *Registrar entrada* → **Cliente no encontrado** (404).
+7. **Historial (CP-ACC-12)**: *Filtrar por cliente* → solo sus accesos (lo filtra el back).
+
+**Reportes** (`Reportes`):
+1. **Vencimientos (CP-REP-01, 03)**: con 7 días no aparece nadie (vencen en 30); con **30** días aparecen Maycol y Rubén. En **Morosos** aparece Andres con *Membresía vencida* (y quien tenga solo pagos pendientes, con *Pago pendiente*). Danny no aparece: un pago anulado no cuenta.
+2. **Validación sin API (CP-REP-02, 08)**: días `0`, `366` o `1.5` → «Los días deben ser un número entero entre 1 y 365» y no se hace la consulta (pestaña *Network* de DevTools sin petición nueva).
+3. **Asistencia (CP-REP-05)**: por defecto últimos 30 días: Maycol con sus visitas y minutos. *Desde* posterior a *Hasta*, o un rango de más de 366 días → mensaje bajo los filtros (CP-REP-06), sin consulta.
+
+### 4. Pruebas con Vitest, cobertura, lint y build
+
+```powershell
+cd frontend
+npm test                             # watch (ciclo TDD)
+npm run test:cov                     # una corrida con cobertura (umbral 90 % en las 4 métricas)
+npx ng test --watch=false --include="src/app/features/pagos/**/*.spec.ts"      # solo pagos
+npx ng test --watch=false --include="src/app/features/accesos/**/*.spec.ts"    # solo accesos
+npx ng test --watch=false --include="src/app/features/reportes/**/*.spec.ts"   # solo reportes
+start coverage\frontend\index.html
+npm run lint                         # ng lint (angular-eslint)
+npx ng build                         # dist/frontend
+```
+
+Los archivos nuevos **no** se excluyen de la cobertura: `coverageExclude` sigue con la misma lista de la [fase 3](#6-pruebas-con-vitest). Las fechas de las pruebas se fijan con `vi.useFakeTimers({ toFake: ['Date'] })` y `vi.setSystemTime` (hoy = 2026-12-12), así los estados *Vencido* y los rangos por defecto no dependen del día en que se corran.
+
+### 5. Prueba real contra el back (`curl.exe` con el origen del front)
+
+Con la API arriba y el token obtenido como en la [fase 3, sección 9](#9-prueba-real-contra-el-back-curlexe-con-el-origen-del-front):
+
+```powershell
+$api = 'http://localhost:3000'; $o = 'Origin: http://localhost:4200'; $h = "Authorization: Bearer $token"
+$cuerpo = Join-Path $env:TEMP 'cuerpo-gimnasio.json'
+function Enviar($metodo, $ruta, $datos) {
+  $datos | ConvertTo-Json -Compress | Set-Content -Encoding utf8NoBOM $cuerpo
+  curl.exe -s -w "`n%{http_code}`n" -X $metodo "$api$ruta" -H $o -H $h -H "Content-Type: application/json" --data-binary "@$cuerpo"
+}
+$hoy = Get-Date -Format 'yyyy-MM-dd'
+Enviar POST '/api/pagos' @{ id_cliente = 1; id_membresia = 1; fecha_pago = $hoy; monto = 30 }   # 201 con fecha_vencimiento
+Enviar POST '/api/pagos' @{ id_cliente = 1; id_membresia = 1; fecha_pago = $hoy; monto = 30 }   # 409 duplicado
+Enviar POST '/api/pagos' @{ id_cliente = 1; id_membresia = 1; fecha_pago = $hoy; monto = 25 }   # 422 (o 409 si la fecha ya tiene pago)
+Enviar POST '/api/accesos/entrada' @{ id_cliente = 1 }                                          # 201
+Enviar POST '/api/accesos/entrada' @{ id_cliente = 1 }                                          # 409 doble entrada
+Enviar POST '/api/accesos/salida' @{ id_cliente = 1 }                                           # 200 con permanencia_minutos
+Enviar POST '/api/accesos/entrada' @{ id_cliente = 999999 }                                     # 404
+curl.exe -s "$api/api/reportes/vencimientos/por-vencer?dias=30" -H $o -H $h
+curl.exe -s "$api/api/reportes/asistencia?desde=$hoy&hasta=$hoy" -H $o -H $h
+Remove-Item $cuerpo
+```
+
+Resultado de referencia (2026-12-12, API contra Docker, back en el puerto 3000): **49/49 pasos correctos**: preflight 204 con `Access-Control-Allow-Origin: http://localhost:4200`; login 200; 3 clientes y 1 membresía creados; pago 201 con vencimiento hoy + 30 y `monto` numérico; vigencia 200; renovación con fecha de mañana 201 con vencimiento hoy + 60; duplicado 409; monto distinto 422; cliente y membresía inexistentes 404; fecha `2026-02-30` 400; entrada 201 (hora en UTC con `Z`); doble entrada 409; *dentro* con nombre y cédula; salida 200 con `permanencia_minutos`; segunda salida 409; historial con permanencia; entrada y salida de cliente inexistente 404; **pago vencido** → entrada 422; **pago pendiente** → entrada 422, PATCH a PAGADO 200 → entrada 201 → salida 200; **pago anulado** → entrada 422; ANULADO → PAGADO 422; PATCH de pago inexistente 404 y estado inválido 400; por vencer (60 días) con los dos clientes; `dias=0` 400; morosos 200 (el anulado no aparece); morosos con fecha inválida 400; asistencia del día con una visita por cliente; `desde > hasta` 400; sin token 401; origen ajeno sin `Access-Control-Allow-Origin`. Al final se borraron los accesos y pagos creados (`docker compose exec postgres psql … DELETE`, la API no los elimina) y los clientes y la membresía por la API (204), y se detuvo la API.
+
+Las respuestas tienen exactamente los campos que usan los modelos del front (`shared/modelos/pago.ts`, `acceso.ts`, `reporte.ts`).
+
+Observaciones del back (reportadas, **no** modificadas en esta fase; ver el plan, sección 8.1):
+- La entrada calcula la vigencia con la fecha **UTC** del momento, mientras pagos y reportes usan la fecha **local**. En Ecuador, desde las 19:00, un cliente cuyo pago vence ese día recibiría 422. Propuesta: usar la misma fecha local en `acceso.servicio.js` y probarlo con un reloj fijo (F7).
+- Un pago con fecha futura (por ejemplo, la renovación de mañana) no cuenta para *por vencer* ni para la vigencia hasta ese día. Es coherente con el back y el front lo refleja.
+
+### 6. Resultados de referencia
+
+| Verificación | Resultado |
+|---|---|
+| `npm run test:cov` (front) | 35 archivos, **444 pruebas**, 0 fallos (fase 3: 23 archivos, 249 pruebas) |
+| Cobertura del front | statements 100 % · branches 100 % · functions 100 % · lines 100 % |
+| `npm run lint` (front, `ng lint`) | All files pass linting (0 errores) |
+| `npx ng build` | sin errores ni avisos |
+| `npm run lint` (raíz) | 0 errores |
+| `npm test` (back) | 54 suites, 451 pruebas, 0 fallos (sin cambios en el back) |
+| Flujo real con `curl.exe` | 49/49 pasos |
+
+### 7. Qué mostrar en la exposición de la fase 4
+
+1. **Menú completo**: los cinco módulos sin *Próximamente*; entrar a `/pagos` sin sesión redirige a `/login` (`app.spec.ts`).
+2. **TDD en vivo**: en `pago-form.spec.ts`, la prueba «debe autocompletar el monto con el precio cuando se elige la membresía» (CP-PAG-15): comentarla en el código para verla en rojo y volver a verde. Señalar `// Arrange`, `// Act`, `// Assert` y los IDs `CP-*`.
+3. **Reglas copiadas del back con sus mismos datos**: `shared/utilidades/fechas.spec.ts` frente a `tests/shared/fechas.test.js`; `estado-pago.spec.ts` frente a `TRANSICIONES` de `pago.validaciones.js`.
+4. **Pagos**: registro válido con el vencimiento estimado, renovación encadenada, 409 y 422 sin perder lo escrito, *Vencido*, *Marcar pagado* y *Anular* con diálogo.
+5. **Accesos**: entrada, doble entrada (409), salida con minutos, cliente vencido/pendiente/anulado (422 con el enlace a registrar el pago) y el 404.
+6. **Reportes**: por vencer con 7 y 30 días, morosos con motivo, asistencia y la validación de rango sin petición (DevTools → *Network*).
+7. **Calidad**: `npm run test:cov` (444 pruebas, 100 %), `npm run lint` (0 errores) y `npx ng build` sin avisos.
+8. **Conexión real**: la sección 5 con `curl.exe` y el resultado 49/49.
+9. **Trazabilidad**: en la matriz, las filas Vitest de pagos, accesos y reportes en *Existe (F4)* y la hoja de ruta F0–F8 del plan.
+
+### 8. Problemas frecuentes
+
+| Síntoma | Causa y solución |
+|---|---|
+| «No hay clientes registrados» / «No hay membresías en el catálogo» en *Registrar pago* | Falta crear al menos un cliente y una membresía (los enlaces del aviso llevan a crearlos) |
+| 409 al renovar | Mismo cliente, misma membresía y misma fecha que un pago no anulado: elige otra fecha |
+| Entrada rechazada por la noche con un pago que vence hoy | Observación del back sobre UTC (sección 5) |
+| `ng lint` no existe o falla al cargar la configuración | Falta `npm ci` en `frontend/` después de actualizar (angular-eslint es nuevo) |
+| `npm run test:cov` falla por una prueba de fechas | No debería pasar: las pruebas fijan la fecha con `vi.setSystemTime`; revisa que no se haya quitado el `afterEach(() => vi.useRealTimers())` |
+
+---
+
 ## Fases siguientes
 
-### Front: pagos, accesos y reportes (fase 4)
+### F5: E2E con Playwright (Chromium y Firefox)
+_Pendiente._ Usará los `data-testid` de las fases 3 y 4.
+
+### F6: JMeter y OWASP ZAP
 _Pendiente._
 
-### E2E con Playwright (Chromium y Firefox)
-_Pendiente._
+### F7: cobertura 90/90, SonarQube y CI
+_Pendiente._ Incluye los casos UB pendientes del back y la observación de la fecha UTC en la entrada.
 
-### Pruebas de estrés con JMeter
-_Pendiente._
-
-### Pruebas de seguridad con OWASP ZAP
-_Pendiente._
-
-### SonarQube y quality gate
+### F8: informe final
 _Pendiente._
