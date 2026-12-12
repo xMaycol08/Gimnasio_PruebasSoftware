@@ -1,6 +1,6 @@
 # Matriz de trazabilidad: segundo parcial
 
-Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](plan-pruebas-parcial-2.md), sección 3), la herramienta, el archivo donde está o estará la prueba y su estado al 2026-12-12, con las fases F0 a F8 de la hoja de ruta del plan (sección 7): F2 (back con JWT, seguridad y Docker), F3 (front base con clientes y membresías), F4 (front de pagos, accesos y reportes) y F5 (E2E con Playwright) cerradas, y F6 (JMeter y OWASP ZAP) cerrada.
+Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](plan-pruebas-parcial-2.md), sección 3), la herramienta, el archivo donde está o estará la prueba y su estado al 2026-12-12, con las fases F0 a F8 de la hoja de ruta del plan (sección 7): F2 (back con JWT, seguridad y Docker), F3 (front base con clientes y membresías), F4 (front de pagos, accesos y reportes) y F5 (E2E con Playwright) cerradas, F6 (JMeter y OWASP ZAP) cerrada y F7 (bug de hora, cobertura, SonarQube y CI) cerrada: no queda ningún caso en «Pendiente».
 
 - **Existe (Fn)** con herramienta Vitest: la prueba está en `frontend/src/app/` y corre con `cd frontend; npm run test:cov`; *n* es la fase en que se escribió.
 - **Existe**: la prueba está en `tests/` y corre con `npm test` (o en `docs/postman/` y corre con `npm run test:postman`).
@@ -19,6 +19,7 @@ Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](
 | RF-SYS-01 | E01, E02 | CP-SYS-01, 02 (smoke bajo carga y `/health/db` al terminar) | JMeter | `pruebas/jmeter/gimnasio.jmx` (grupos `02 Consultas` y `99 tearDown`) | Existe (F6) |
 | RF-SYS-02 Rutas inexistentes y JSON mal formado responden en JSON | E26 | CP-SYS-04, 05 | Jest + Supertest | `tests/app.test.js` | Existe |
 | RF-AUTH-01 El administrador inicia sesión con correo y contraseña y recibe un JWT | E03 | CP-AUTH-01 a 04, 10 | Jest | `tests/auth/auth.validaciones.test.js`, `auth.token.test.js`, `auth.servicio.test.js`, `auth.router.test.js`, `auth.semilla.test.js`, `auth.repositorio.test.js`, `tests/integracion/auth.integracion.test.js` | Existe |
+| RF-SYS-03 Una sola zona horaria de negocio configurable (`APP_TZ`); la API no arranca con una zona inválida | — | CP-SYS-11 | Jest | `tests/shared/fechaNegocio.test.js`, `tests/config/zonaNegocio.arranque.test.js` | Existe (F7) |
 | RF-AUTH-01 | E03 | CP-AUTH-01 a 04 | Postman / newman | `docs/postman/00-base.postman_collection.json` | Existe |
 | RF-AUTH-01 | E03 | CP-AUTH-01 (login bajo carga, costo de bcrypt) | JMeter | `pruebas/jmeter/gimnasio.jmx` (setUp y grupo `04 Login`) | Existe (F6) |
 | RF-AUTH-02 Toda ruta `/api/*` salvo el login exige un JWT válido | E04 a E25 | CP-AUTH-05 a 08 | Jest + Supertest | `tests/auth/auth.middleware.test.js`, `tests/auth/auth.token.test.js`, `tests/integracion/auth.integracion.test.js` | Existe |
@@ -35,7 +36,7 @@ Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](
 | Requisito | Endpoint | Casos | Herramienta | Archivo | Estado |
 |---|---|---|---|---|---|
 | RF-CLI-01 Registrar cliente con nombre, cédula ecuatoriana, teléfono opcional y correo | E06 | CP-CLI-05, 06, 07, 11, 12, 13 | Jest | `tests/cliente/cliente.validaciones.test.js`, `tests/cliente/cliente.router.test.js` | Existe |
-| RF-CLI-01 | E06 | CP-CLI-08, 09, 10 (provincia, tercer dígito, prefijo 30) | Jest | `tests/cliente/cliente.validaciones.test.js` | Pendiente (F7) |
+| RF-CLI-01 | E06 | CP-CLI-08, 09, 10 (provincia 00/25/29/31, tercer dígito 6 y 9, prefijo 30 y límites 01/24), CP-CLI-12 (correo de 120 sí y 121 no) | Jest | `tests/cliente/cliente.validaciones.limites.test.js` | Existe (F7) |
 | RF-CLI-01 | E06 | CP-CLI-05, 06, 07, 08, 09, 10, 11, 12, 13, 22, 23 | Vitest | `shared/validadores/cedula.validator.spec.ts`, `correo.validator.spec.ts`, `telefono.validator.spec.ts`, `texto.validator.spec.ts`, `features/clientes/cliente.service.spec.ts`, `features/clientes/cliente-form/cliente-form.spec.ts` | Existe (F3) |
 | RF-CLI-01, 02 | E05, E06 | CP-CLI-02, 05 (alta con CSV de cédulas válidas), CP-CLI-06 (400), CP-CLI-14 (409) | JMeter | `pruebas/jmeter/gimnasio.jmx` (grupos `01 Recepción` y `05 Casos erróneos`), `pruebas/jmeter/datos/clientes.csv` | Existe (F6) |
 | RF-CLI-02 No se repiten cédula ni correo (sin distinguir mayúsculas) | E06, E07 | CP-CLI-14, 15, 17 | Jest | `tests/cliente/cliente.servicio.test.js`, `tests/cliente/cliente.repositorio.test.js`, `tests/integracion/flujo.integracion.test.js` | Existe |
@@ -47,7 +48,7 @@ Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](
 | RF-CLI-04 Consultar y listar clientes | E04, E05 | CP-CLI-01 a 04 | Jest | `tests/cliente/cliente.router.test.js`, `tests/cliente/cliente.servicio.test.js` | Existe |
 | RF-CLI-04 | E04, E05 | CP-CLI-01 (lista, búsqueda, carga, vacío y error) | Vitest | `features/clientes/cliente.service.spec.ts`, `features/clientes/clientes-lista/clientes-lista.spec.ts` | Existe (F3) |
 | RF-CLI-05 Eliminar cliente sin pagos ni accesos | E08 | CP-CLI-19, 20, 21 | Jest | `tests/cliente/cliente.router.test.js`, `tests/cliente/cliente.servicio.test.js` | Existe |
-| RF-CLI-05 | E08 | CP-CLI-20 (con FK real) | Jest + pg-mem | `tests/integracion/flujo.integracion.test.js` | Pendiente (F7) |
+| RF-CLI-05 | E08 | CP-CLI-19, 20 (FK real: cliente con pagos y cliente solo con accesos → 409; sin dependencias → 204) | Jest + pg-mem | `tests/integracion/integridad.integracion.test.js` | Existe (F7) |
 | RF-CLI-05 | E08 | CP-CLI-19, 20 (con diálogo de confirmación) | Vitest | `features/clientes/cliente.service.spec.ts`, `features/clientes/clientes-lista/clientes-lista.spec.ts`, `shared/ui/dialogo-confirmacion/dialogo-confirmacion.spec.ts` | Existe (F3) |
 | RF-CLI-04 | E04, E05 | CP-CLI-01 (búsqueda sin tildes ni mayúsculas, «Sin resultados»), CP-CLI-04 (404 al editar), CP-SYS-10 (id fuera de rango → 400) | Playwright | `04-flujo-catalogo.spec.ts`, `05-flujo-errores.spec.ts` | Existe (F5) |
 | RF-CLI-05 | E08 | CP-CLI-19, 20 | Playwright | `04-flujo-catalogo.spec.ts` | Existe (F5) |
@@ -57,7 +58,8 @@ Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](
 | Requisito | Endpoint | Casos | Herramienta | Archivo | Estado |
 |---|---|---|---|---|---|
 | RF-MEM-01 Crear membresía con nombre único (1-30), precio > 0 y < 1 000 000, duración entera > 0 | E09 | CP-MEM-01, 02, 05, 06, 07 | Jest | `tests/membresia/membresia.validaciones.test.js`, `tests/membresia/membresia.router.test.js`, `tests/membresia/membresia.servicio.recuperados.test.js` | Existe |
-| RF-MEM-01 | E09 | CP-MEM-03, 04 y límites faltantes de 05/06 | Jest | `tests/membresia/membresia.validaciones.test.js` | Pendiente (F7) |
+| RF-MEM-01 | E09 | CP-MEM-03, 04, 05, 06 (precio 1 000 000 / 999 999,99 / 0,01, precio no numérico, duración 0 y −1, nombre vacío, 30 y 31 caracteres) | Jest | `tests/membresia/membresia.validaciones.limites.test.js` | Existe (F7) |
+| RF-MEM-01, 04 | E09, E13 | CP-MEM-07 (nombre repetido con otras mayúsculas → 409), CP-MEM-14 (membresía con pagos → 409) | Jest + pg-mem | `tests/integracion/integridad.integracion.test.js` | Existe (F7) |
 | RF-MEM-01 | E09 | CP-MEM-01, 02, 03, 04, 05, 06, 07, 15 | Vitest | `shared/validadores/numero.validator.spec.ts`, `texto.validator.spec.ts`, `features/membresias/membresia.service.spec.ts`, `features/membresias/membresia-form/membresia-form.spec.ts` | Existe (F3) |
 | RF-MEM-01 | E09 | CP-MEM-01, 02, 05, 06, 07, 15 (nombre a minúsculas, precio 0 y negativo, duración 0, nombre vacío, duplicado con otras mayúsculas) | Playwright | `02-flujo-completo.spec.ts`, `04-flujo-catalogo.spec.ts`, `05-flujo-errores.spec.ts`, `06-regresion.spec.ts` | Existe (F5) |
 | RF-MEM-02, 03 | E10 a E12 | CP-MEM-08, 10, 11 (búsqueda en mayúsculas, 404 al editar, editar precio) | Playwright | `04-flujo-catalogo.spec.ts`, `05-flujo-errores.spec.ts` | Existe (F5) |
@@ -99,6 +101,7 @@ Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](
 | RF-ACC-01 | E19 | CP-ACC-08 (doble entrada 409 bajo carga) | JMeter | `pruebas/jmeter/gimnasio.jmx` (grupo `05 Casos erróneos`) | Existe (F6) |
 | RF-ACC-01 | E19 | CP-ACC-01, 04, 06, 07, 08, 14 (rechazos 404/409/422 con título claro y enlace a registrar el pago) | Vitest | `features/accesos/acceso.service.spec.ts`, `features/accesos/control-acceso/control-acceso.spec.ts` | Existe (F4) |
 | RF-ACC-01 | E19 | CP-ACC-01, 06, 07, 08, 14 (sin pago, pendiente, anulado y vencido → 422 con enlace al pago; doble entrada 409; cliente eliminado 404) | Playwright | `02-flujo-completo.spec.ts`, `03-flujo-pagos.spec.ts`, `05-flujo-errores.spec.ts`, `06-regresion.spec.ts` | Existe (F5) |
+| RF-ACC-05 La vigencia se evalúa con la fecha de negocio (zona `APP_TZ`, por defecto America/Guayaquil), no con el día UTC | E19 | CP-ACC-15 (18:59, 19:00 y 23:59 del día del vencimiento → 201; 00:00 del día siguiente → 422), con `TZ=UTC` y `TZ=America/Guayaquil` | Jest (+ pg-mem) | `tests/acceso/acceso.zonaHoraria.test.js`, `tests/integracion/zonaHoraria.integracion.test.js` | Existe (F7) |
 | RF-ACC-02 Registrar salida y calcular la permanencia en minutos | E20 | CP-ACC-02, 03, 09, 10 | Jest | `tests/acceso/acceso.servicio.test.js`, `tests/acceso/acceso.permanencia.test.js`, `tests/acceso/acceso.router.test.js` | Existe |
 | RF-ACC-02 | E20 | CP-ACC-02, 09, 10 (salida desde el selector o desde «Dentro ahora», permanencia en minutos) | Vitest | `features/accesos/acceso.service.spec.ts`, `features/accesos/control-acceso/control-acceso.spec.ts` | Existe (F4) |
 | RF-ACC-02 | E20 | CP-ACC-02, 09 (permanencia en minutos, 90 min simulados; salida sin entrada 409) | Playwright | `02-flujo-completo.spec.ts`, `05-flujo-errores.spec.ts`, `06-regresion.spec.ts` | Existe (F5) |
@@ -116,6 +119,7 @@ Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](
 | RF-REP-01 Clientes por vencer | E23 | CP-REP-01, 02 | Jest | `tests/reporte-vencimientos/reporte.vencimientos.servicio.test.js`, `tests/reporte-vencimientos/reporte.vencimientos.router.test.js` | Existe |
 | RF-REP-02 Clientes morosos con motivo | E24 | CP-REP-03, 04 | Jest | (mismos archivos) | Existe |
 | RF-REP-03 Asistencia por rango | E25 | CP-REP-05, 06 | Jest | `tests/reporte-asistencia/reporte.asistencia.servicio.test.js`, `tests/reporte-asistencia/reporte.asistencia.router.test.js` | Existe |
+| RF-REP-04 La asistencia cuenta cada visita en su fecha de negocio | E25 | CP-REP-09 (visitas nocturnas; rango por defecto a las 19:00) | Jest (+ pg-mem) | `tests/reporte-asistencia/reporte.asistencia.zonaHoraria.test.js`, `tests/integracion/zonaHoraria.integracion.test.js` | Existe (F7) |
 | RF-REP-01..03 Los reportes reflejan los datos reales | E23, E25 | CP-REP-07 | Jest + pg-mem | `tests/integracion/flujo.integracion.test.js` | Existe |
 | RF-REP-01, 02 | E23, E24 | CP-REP-01, 02, 03, 04, 08 (filtros días y fecha, motivo del moroso, estados vacíos, validación sin llamar a la API) | Vitest | `features/reportes/reporte.service.spec.ts`, `features/reportes/reporte-vencimientos/reporte-vencimientos.spec.ts`, `features/reportes/reportes.spec.ts` | Existe (F4) |
 | RF-REP-03 | E25 | CP-REP-05, 06, 08 (últimos 30 días por defecto, rango ≤ 366 días, desde ≤ hasta) | Vitest | `features/reportes/reporte.service.spec.ts`, `features/reportes/reporte-asistencia/reporte-asistencia.spec.ts`, `shared/validadores/fecha.validator.spec.ts` | Existe (F4) |
@@ -125,10 +129,12 @@ Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](
 
 | Requisito | Casos | Herramienta | Archivo | Estado |
 |---|---|---|---|---|
-| RNF-COB-01 Cobertura del back ≥ 90 % | todos los UB e IB | Jest `--coverage` | `jest.config.js` (umbral 90 % ya configurado) | Existe (se mantiene en cada fase; se verifica en F7) |
-| RNF-COB-02 Cobertura del front ≥ 90 % | todos los UF | Vitest (builder de Angular) | `frontend/angular.json` (umbrales 90 % en las 4 métricas) | Existe (F4): 444 pruebas en 35 archivos, 100 % en statements, branches, functions y lines (F3 cerró con 249) |
+| RNF-COB-01 Cobertura del back ≥ 90 % | todos los UB e IB | Jest `--coverage` | `jest.config.js` (umbral 90 %), `coverage/lcov.info` | Existe (F7): 537 pruebas en 63 archivos; 98,09 / 96,68 / 97,90 / 98,04 % (statements / branches / functions / lines), con `TZ=UTC` y `TZ=America/Guayaquil` |
+| RNF-COB-02 Cobertura del front ≥ 90 % | todos los UF | Vitest (builder de Angular) | `frontend/angular.json` (umbrales 90 % en las 4 métricas) | Existe (F7): 455 pruebas en 36 archivos, 100 % en las cuatro métricas; emite `frontend/coverage/frontend/lcov.info` con rutas desde la raíz (F4 cerró con 444, F3 con 249) |
 | RNF-CAL-02 `ng lint` del front sin errores (CA-5) | — | angular-eslint | `frontend/eslint.config.js`, `frontend/angular.json` (target `lint`), `npm run lint` | Existe (F4): 0 errores |
-| RNF-CAL-01 Quality gate de SonarQube en OK | — | SonarQube | `sonar-project.properties` (agregar `frontend/src`) | Existe para el back · front pendiente (F7) |
+| RNF-CAL-01 Quality gate de SonarQube en OK | — | SonarQube 26.9 (*Sonar way*) | `sonar-project.properties` (`src` y `frontend/src`, dos `lcov`) | Existe (F7): cobertura 98,7 % (back 97,6 %, front 100 %), 0 bugs, 0 vulnerabilidades, 0 hotspots, duplicación 0,5 %; gate OK con 0 issues. Los 2 últimos (`S5976` en `mensaje-error.spec.ts`, `S6822` en `shell.html`) se corrigieron con las excepciones autorizadas EX-1 y EX-2 (plan, sección 8.3) |
+| RNF-ACC-01 Los mensajes de estado usan `<output>` (rol `status` implícito; hallazgo `Web:S6819` de Sonar) | — | Vitest | `accesibilidad-estado.spec.ts` | Existe (F7): 11 pruebas (9 pantallas de carga, aviso de sesión y mensaje de éxito) |
+| RNF-CI-01 CI con jobs `back`, `front` y `e2e` (Postgres como *service container*, Chromium y Firefox, reporte como artefacto) | todos | GitHub Actions | `.github/workflows/ci.yml` | Existe (F7): YAML validado en local y comandos cotejados con los `package.json`; la primera corrida en GitHub queda por comprobar (guía F7 §6). JMeter y ZAP no van en el CI (largas, a demanda) |
 | RNF-REN-01 Carga: 50 usuarios, error 0 %, p95 dentro del umbral | sección 5 del plan | JMeter | `pruebas/jmeter/gimnasio.jmx`, `perfiles/carga.properties`, `pruebas/jmeter/resumenes/carga.md` | Existe (F6): aprobado: 85,07 req/s, p95 311 ms, error 0 %, 0 × 5xx (antes de corregir CP-ACC-13: 3 × 500) |
 | RNF-REN-02 Estrés: punto de quiebre documentado y recuperación | sección 5 del plan | JMeter | `perfiles/estres.properties`, `pruebas/jmeter/resumenes/estres*.md` | Existe (F6): punto de quiebre en 200 hilos (pool 30: error 0,25 / 9,34 / 26,06 % en 100/200/300; pool 10: 1,86 / 12,78 / 28,41 %), 0 × 5xx; 400 hilos interrumpido por memoria del equipo, no necesario |
 | RNF-REN-04 El pool de conexiones a PostgreSQL es configurable (`DB_POOL_MAX`) | hallazgo de estrés | Jest | `tests/config/db.pool.test.js` | Existe (F6) |
@@ -153,10 +159,10 @@ Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](
 | E03 `POST /api/auth/login` | RF-AUTH-01 | CP-AUTH-01 | CP-AUTH-02 a 04, 09 | Existe | Existe (F3) | Existe (F5) | Existe (F6) | Existe (F6) |
 | E04 `GET /api/clientes` | RF-CLI-04 | CP-CLI-01 | CP-AUTH-05 | Existe | Existe (F3) | Existe (F5) | Existe (F6) | Existe (F6) |
 | E05 `GET /api/clientes/:id` | RF-CLI-04 | CP-CLI-02 | CP-CLI-03, 04 | Existe | Existe (F3) | Existe (F5) | Existe (F6) | Existe (F6) |
-| E06 `POST /api/clientes` | RF-CLI-01, 02 | CP-CLI-05 | CP-CLI-06 a 15 | Existe (08-10 pendientes) | Existe (F3) | Existe (F5) | Existe (F6) | Existe (F6) |
+| E06 `POST /api/clientes` | RF-CLI-01, 02 | CP-CLI-05, 10 | CP-CLI-06 a 15 | Existe (08-10 desde F7) | Existe (F3) | Existe (F5) | Existe (F6) | Existe (F6) |
 | E07 `PUT /api/clientes/:id` | RF-CLI-03 | CP-CLI-16 | CP-CLI-17, 18 | Existe | Existe (F3) | Existe (F5) | — | Existe (F6) |
 | E08 `DELETE /api/clientes/:id` | RF-CLI-05 | CP-CLI-19 | CP-CLI-20, 21 | Existe | Existe (F3) | Existe (F5) | — | Existe (F6) |
-| E09 `POST /api/membresias` | RF-MEM-01 | CP-MEM-01 | CP-MEM-02 a 07 | Existe (03, 04 pendientes) | Existe (F3) | Existe (F5) | Existe (F6) | Existe (F6) |
+| E09 `POST /api/membresias` | RF-MEM-01 | CP-MEM-01 | CP-MEM-02 a 07 | Existe (03 a 06 desde F7) | Existe (F3) | Existe (F5) | Existe (F6) | Existe (F6) |
 | E10 `GET /api/membresias` | RF-MEM-02 | CP-MEM-08 | CP-AUTH-05 | Existe | Existe (F3) | Existe (F5) | Existe (F6) | Existe (F6) |
 | E11 `GET /api/membresias/:id` | RF-MEM-02 | CP-MEM-09 | CP-MEM-10 | Existe | Existe (F3) | Existe (F5) | Existe (F6) | Existe (F6) |
 | E12 `PUT /api/membresias/:id` | RF-MEM-03 | CP-MEM-11 | CP-MEM-12 | Existe | Existe (F3) | Existe (F5) | — | Existe (F6) |
@@ -166,13 +172,13 @@ Relaciona cada requisito con sus casos de prueba ([`plan-pruebas-parcial-2.md`](
 | E16 `GET /api/pagos/vigencia/:idCliente` | RF-PAG-05 | CP-PAG-10 | CP-PAG-11 | Existe | Existe (F4) | Existe (F5) | Existe (F6) | Existe (F6) |
 | E17 `GET /api/pagos/:id` | RF-PAG-04 | CP-PAG-09 | CP-PAG-09 | Existe | — | — | — | Existe (F6) |
 | E18 `PATCH /api/pagos/:id/estado` | RF-PAG-03 | CP-PAG-12 | CP-PAG-13, 14 | Existe | Existe (F4) | Existe (F5) | — | Existe (F6) |
-| E19 `POST /api/accesos/entrada` | RF-ACC-01 | CP-ACC-01 | CP-ACC-04 a 08, 13 | Existe (13 pendiente) | Existe (F4) | Existe (F5) | Existe (F6) | Existe (F6) |
+| E19 `POST /api/accesos/entrada` | RF-ACC-01, 05 | CP-ACC-01, 15 | CP-ACC-04 a 08, 13 | Existe | Existe (F4) | Existe (F5) | Existe (F6) | Existe (F6) |
 | E20 `POST /api/accesos/salida` | RF-ACC-02 | CP-ACC-02 | CP-ACC-09, 10 | Existe | Existe (F4) | Existe (F5) | Existe (F6) | Existe (F6) |
 | E21 `GET /api/accesos/dentro` | RF-ACC-03 | CP-ACC-11 | CP-AUTH-05 | Existe | Existe (F4) | Existe (F5) | Existe (F6) | Existe (F6) |
 | E22 `GET /api/accesos` | RF-ACC-04 | CP-ACC-12 | CP-ACC-12 | Existe | Existe (F4) | Existe (F5) | Existe (F6) | Existe (F6) |
 | E23 `GET /api/reportes/vencimientos/por-vencer` | RF-REP-01 | CP-REP-01 | CP-REP-02 | Existe | Existe (F4) | Existe (F5) | Existe (F6) | Existe (F6) |
 | E24 `GET /api/reportes/vencimientos/morosos` | RF-REP-02 | CP-REP-03 | CP-REP-04 | Existe | Existe (F4) | Existe (F5) | Existe (F6) | Existe (F6) |
-| E25 `GET /api/reportes/asistencia` | RF-REP-03 | CP-REP-05 | CP-REP-06 | Existe | Existe (F4) | Existe (F5) | Existe (F6) | Existe (F6) |
+| E25 `GET /api/reportes/asistencia` | RF-REP-03, 04 | CP-REP-05, 09 | CP-REP-06 | Existe | Existe (F4) | Existe (F5) | Existe (F6) | Existe (F6) |
 | E26 ruta inexistente | RF-SYS-02 | — | CP-SYS-04 | Existe | — | — | Existe (F6) | Existe (F6) |
 
 `—` significa que ese nivel no aplica o no aporta para ese endpoint (por ejemplo, `GET /api/pagos/:id` no tiene pantalla propia).

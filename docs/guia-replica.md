@@ -4,7 +4,7 @@ Paso a paso para repetir, verificar y exponer el trabajo del segundo parcial en 
 
 > **Secretos:** esta guía nunca muestra valores reales. Donde aparece `***`, va un valor que solo existe en tu `.env` local, que no se sube a Git.
 
-Fases (numeración de la hoja de ruta del plan, sección 7): [F2 (back)](#fase-2-back-end-con-jwt-seguridad-y-postgresql-en-docker) · [F3 (front: clientes y membresías)](#fase-3-front-end-angular-con-vitest-tdd) · [F4 (front: pagos, accesos y reportes)](#fase-4-front-end-pagos-accesos-y-reportes) · [F5 (E2E con Playwright)](#fase-5-pruebas-e2e-con-playwright-chromium-y-firefox) · [F6 (JMeter y OWASP ZAP)](#fase-6-estrés-con-jmeter-y-seguridad-con-owasp-zap) · [F7 y F8](#fases-siguientes)
+Fases (numeración de la hoja de ruta del plan, sección 7): [F2 (back)](#fase-2-back-end-con-jwt-seguridad-y-postgresql-en-docker) · [F3 (front: clientes y membresías)](#fase-3-front-end-angular-con-vitest-tdd) · [F4 (front: pagos, accesos y reportes)](#fase-4-front-end-pagos-accesos-y-reportes) · [F5 (E2E con Playwright)](#fase-5-pruebas-e2e-con-playwright-chromium-y-firefox) · [F6 (JMeter y OWASP ZAP)](#fase-6-estrés-con-jmeter-y-seguridad-con-owasp-zap) · [F7 (bug de hora, cobertura, SonarQube y CI)](#fase-7-bug-de-hora-cobertura-9090-sonarqube-y-ci) · [F8](#fase-8-informe-final)
 
 Documentos relacionados: [`plan-pruebas-parcial-2.md`](plan-pruebas-parcial-2.md) · [`matriz-trazabilidad.md`](matriz-trazabilidad.md) · [`estrategia-tdd-front.md`](estrategia-tdd-front.md)
 
@@ -1013,10 +1013,185 @@ Verificación final: Jest 465/465 (cobertura 97,53 / 95,95 / 96,8 / 97,47 %), li
 
 ---
 
-## Fases siguientes
+## Fase 7: bug de hora, cobertura 90/90, SonarQube y CI
 
-### F7: cobertura 90/90, SonarQube y CI
-_Pendiente._ Incluye los casos UB pendientes del back, la observación de la fecha UTC en la entrada y los riesgos de rendimiento de la F6 (login con bcrypt en el hilo de Node, listados sin paginación).
+### 1. Qué se agregó
 
-### F8: informe final
-_Pendiente._
+| Tema | Archivos |
+|---|---|
+| **Fecha de negocio** (una sola regla, zona `APP_TZ`, por defecto `America/Guayaquil`) | `src/shared/fechas.js` (`fechaNegocio`, `zonaNegocio`, `hoy`), usada por `acceso.validaciones.js`, `pago.vigencia.js`, `reporte.asistencia.servicio.js` y `reporte.asistencia.repositorio.js`; `src/app.js` no arranca con una `APP_TZ` inválida; `.env.example` |
+| Pruebas del bug de hora (relojes simulados 18:59, 19:00 y 23:59) | `tests/shared/fechaNegocio.test.js`, `tests/acceso/acceso.zonaHoraria.test.js`, `tests/reporte-asistencia/reporte.asistencia.zonaHoraria.test.js`, `tests/integracion/zonaHoraria.integracion.test.js`, `tests/config/zonaNegocio.arranque.test.js`, `tests/helpers/reloj.js` |
+| Casos pendientes del back | `tests/cliente/cliente.validaciones.limites.test.js` (CP-CLI-08 a 10, 12), `tests/membresia/membresia.validaciones.limites.test.js` (CP-MEM-03 a 06), `tests/integracion/integridad.integracion.test.js` (CP-CLI-19 y 20, CP-MEM-07 y 14 con pg-mem, OWASP API3) y `tests/integracion/baseEnMemoriaConCodigos.js` |
+| Accesibilidad (hallazgo de SonarQube) | Estados de carga, aviso de sesión y mensaje de éxito con `<output>` en 11 plantillas; prueba `frontend/src/app/accesibilidad-estado.spec.ts` |
+| SonarQube con back **y** front | `sonar-project.properties`; `frontend/angular.json` (lcov con `projectRoot: ".."`) |
+| CI | `.github/workflows/ci.yml` (jobs `back`, `front` y `e2e`); `e2e/playwright.config.ts` acepta `E2E_REUSAR_SERVIDORES=true` |
+
+### 2. El bug de hora: causa, regla y antes/después
+
+**Causa exacta** (no había `CURRENT_DATE`, `NOW()` ni `AT TIME ZONE` en el SQL; el problema estaba en JavaScript y en una comparación SQL contra UTC):
+
+1. `acceso.validaciones.js` → `extraerFechaYMD` hacía `toISOString().slice(0, 10)`: el **día UTC** del instante de entrada.
+2. `pago.vigencia.js` y `shared/fechas.js` tenían **dos copias** de `hoy()` con la hora **local del proceso** (`getDate()`): el resultado cambiaba con la `TZ` del servidor (en un contenedor o en el CI suele ser UTC).
+3. `reporte.asistencia.repositorio.js` filtraba `fecha_hora_entrada >= 'desde' AND < 'hasta + 1'`, pero `fecha_hora_entrada` se guarda en **UTC** (`src/config/db.js`), así que el día de corte era el día UTC.
+
+**Regla única**: la *fecha de negocio* de un instante es el día calendario que marca el reloj del gimnasio en la zona `APP_TZ` (IANA; vacía = `America/Guayaquil`). Se calcula con `Intl.DateTimeFormat` y una zona explícita, así que no depende de la `TZ` del proceso ni de la de PostgreSQL. `hoy()` es la fecha de negocio de este instante. La consulta de asistencia trae un día extra a cada lado (cubre de UTC-12 a UTC+14) y el servicio se queda con las visitas cuya fecha de negocio cae en `[desde, hasta]`.
+
+| Escenario (Ecuador, UTC-5) | Antes | Después |
+|---|---|---|
+| Pago vence el 11 dic; entrada el 11 dic a las **18:59** | 201 | 201 |
+| Ídem a las **19:00** (en UTC ya es 12 dic) | **422** `Membresía vencida o inexistente` | 201 |
+| Ídem a las **23:59** | **422** | 201 |
+| Ídem el 12 dic a las 00:00 | 422 | 422 (correcto) |
+| Asistencia del 11 dic con visitas a las 18:59, 19:00 y 23:59 del 11 y a las 21:00 del 10 | 2 visitas (perdía las de 19:00 y 23:59 y contaba la del 10) | **3** visitas |
+| `hoy()` a las 19:00 con el proceso en `TZ=UTC` | `2026-12-12` | `2026-12-11` |
+| `APP_TZ=Marte/Olympus` | La API arrancaba y fallaba después | No arranca: `APP_TZ debe ser una zona horaria IANA válida` |
+
+Fase roja (antes de tocar `src/`): 25 de 33 pruebas nuevas fallaron con `TZ=UTC` y 20 de 33 con `TZ=America/Guayaquil` (por ejemplo `Expected: 201, Received: 422` y `Expected: 3, Received: 2`). Después: todas pasan en las dos zonas.
+
+```powershell
+# Las mismas pruebas con dos zonas del proceso (la zona se fija al lanzar Jest)
+$env:TZ='UTC'; npx jest tests/shared tests/acceso tests/reporte-asistencia tests/integracion; Remove-Item Env:TZ
+$env:TZ='America/Guayaquil'; npx jest tests/shared tests/acceso tests/reporte-asistencia tests/integracion; Remove-Item Env:TZ
+```
+
+> El E2E `02-flujo-completo.spec.ts` ya consulta la asistencia de **hoy** (`desde = hasta = hoy`): se quitó el rodeo «hasta = mañana» de la F5 (excepción EX-3 del plan, sección 8.3).
+
+### 3. Casos pendientes del back (F7)
+
+| Caso | Prueba | Resultado |
+|---|---|---|
+| CP-CLI-08 provincia 00, 25, 29, 31 | `cliente.validaciones.limites.test.js` | 400 `La provincia de la cédula no es válida` |
+| CP-CLI-09 tercer dígito 6 y 9 (5 sí es válido) | ídem | 400 `El tercer dígito...` |
+| CP-CLI-10 provincia 30 (y límites 01 y 24) | ídem | aceptada |
+| CP-CLI-12 correo de 120 (sí) y 121 caracteres (no) | ídem | 400 en 121 |
+| CP-MEM-03 precio 1 000 000 / 999 999,99 / 0,01 | `membresia.validaciones.limites.test.js` | 400 / aceptado / aceptado |
+| CP-MEM-04 precio `"30"`, `null`, `true` | ídem | 400 |
+| CP-MEM-05 duración 0, −1, `"30"` (1 sí) | ídem | 400 |
+| CP-MEM-06 nombre `""`, 31 caracteres (30 sí, con espacios alrededor también) | ídem | 400 |
+| CP-CLI-20 IB cliente con pagos / solo con accesos | `integridad.integracion.test.js` (pg-mem) | 409 y el cliente sigue existiendo |
+| CP-MEM-07 IB `Mensual F7` y `MENSUAL f7` | ídem | 409 |
+| CP-MEM-14 IB membresía con pagos | ídem | 409 |
+| OWASP API3 `fecha_vencimiento`, `id_pago` y campos extra en `POST /api/pagos` | ídem | se ignoran (vencimiento calculado) |
+
+Hallazgo de herramienta: **pg-mem** detecta la violación de FK al borrar pero lanza el error **sin** el código `23503`, y la API respondía 500 en la prueba. No es un defecto del producto (PostgreSQL real da `23503` y el E2E contra Docker recibe 409); `baseEnMemoriaConCodigos.js` le pone el código real solo en las pruebas.
+
+### 4. Cobertura de back y front (lcov para SonarQube)
+
+```powershell
+npm run test:cov                 # Jest: coverage/lcov.info y coverage/lcov-report/index.html
+cd frontend; npm run test:cov    # Vitest: frontend/coverage/frontend/lcov.info y index.html
+cd ..
+```
+
+- Umbral 90 % en las cuatro métricas: `jest.config.js` (back) y `frontend/angular.json` (front). Si baja, el comando termina con error.
+- El lcov del front se genera con `["lcov", { "projectRoot": ".." }]`, así sus rutas son `frontend/src/...` (relativas a la raíz, lo que Sonar necesita). Sin eso salían `src/app/...` y Sonar no las encontraba.
+- No se agregó ninguna exclusión de cobertura. Las que ya existían: `src/server.js` (back) y `main.ts`, `environments`, `app.config.ts`, `app.routes.ts` y `src/app/testing` (front); `sonar.coverage.exclusions` repite exactamente esas para que Sonar mida lo mismo.
+
+### 5. SonarQube
+
+**Levantarlo** (SonarQube Community 26.9 con PostgreSQL 15, contenedores `sonarqube` y `sonarqube_db` del compose `sonarqube-docker`, en otra carpeta):
+
+```powershell
+docker ps --format "{{.Names}} {{.Status}}"     # sonarqube y sonarqube_db deben estar Up
+# Si están detenidos, desde la carpeta de su docker-compose:  docker compose up -d
+curl.exe -s http://localhost:9000/api/system/status   # {"status":"UP",...}
+```
+
+**Token**: el scanner lo lee de la variable `SONAR_TOKEN` (nunca de un archivo):
+
+```powershell
+$env:SONAR_TOKEN = '***'     # solo en esta terminal; no lo guardes en el repo
+```
+
+Si da `401` o `Not authorized`, el token venció o se revocó: en `http://localhost:9000` → avatar → **My Account → Security** → *Generate Tokens* (tipo *User Token* o *Project Analysis Token* del proyecto `Gimnasio_PruebasSoftware`, con expiración) → copiarlo a `$env:SONAR_TOKEN`. El valor solo se muestra una vez.
+
+**Analizar** (después de generar las dos coberturas):
+
+```powershell
+sonar-scanner "-Dsonar.host.url=http://localhost:9000"
+# sonar-scanner 8.1 está en C:\sonar-scanner-8.1.0.6389-windows-x64\bin (en el PATH)
+```
+
+`sonar-project.properties` define: `sonar.sources=src,frontend/src`, `sonar.tests=tests,frontend/src` con `sonar.test.inclusions` (los `*.spec.ts` y `src/app/testing` cuentan como pruebas y se excluyen del código), los dos `lcov` en `sonar.javascript.lcov.reportPaths`, exclusiones de `node_modules`, `dist`, `.angular`, `coverage`, `e2e`, `pruebas`, reportes generados y `*.config.*`, y los `tsconfig` del front.
+
+**Consultar por API** sin imprimir el token (PowerShell):
+
+```powershell
+$cab = @{ Authorization = 'Basic ' + [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("$($env:SONAR_TOKEN):")) }
+$k = 'Gimnasio_PruebasSoftware'
+(Invoke-RestMethod "http://localhost:9000/api/qualitygates/project_status?projectKey=$k" -Headers $cab).projectStatus
+(Invoke-RestMethod "http://localhost:9000/api/measures/component?component=$k&metricKeys=coverage,bugs,vulnerabilities,security_hotspots,code_smells,duplicated_lines_density" -Headers $cab).component.measures
+(Invoke-RestMethod "http://localhost:9000/api/measures/component?component=${k}:frontend/src&metricKeys=coverage" -Headers $cab).component.measures
+```
+
+**Leer el dashboard**:
+
+| Métrica | Qué es | Valor (2026-12-12) |
+|---|---|---|
+| **Quality Gate** (*Sonar way*) | Semáforo del código **nuevo**: cobertura ≥ 80 %, duplicación ≤ 3 %, 0 issues nuevos, hotspots revisados. OK = se puede integrar | OK |
+| Coverage | Líneas y ramas ejecutadas por las pruebas (de los dos lcov) | 98,7 % |
+| Bugs (*Reliability*) | Código que probablemente falla en ejecución | 0 (A) |
+| Vulnerabilities (*Security*) | Debilidades explotables | 0 (A) |
+| Security Hotspots | Código sensible que una persona debe revisar (no siempre es un fallo) | 0 |
+| Code Smells (*Maintainability*) | Problemas de mantenibilidad o accesibilidad | 0 (de 12 en el primer análisis) |
+| Duplications | % de líneas repetidas en bloques | 0,5 % |
+
+Pestañas útiles: *Overall Code* (todo el proyecto) frente a *New Code* (lo que evalúa el gate); *Code* → carpetas `src` y `frontend/src` para ver la cobertura de cada lado; *Issues* para la lista con regla y línea.
+
+**Hallazgos de esta fase**: el primer análisis con el front dio 12 code smells. 11 eran `Web:S6819` (*usar `<output>` en lugar de `role="status"`*): se corrigieron con TDD (prueba nueva en rojo, `<output>` en las plantillas). Los 2 restantes solo se corregían editando pruebas existentes y se resolvieron con las **excepciones autorizadas** del plan (sección 8.3): `typescript:S5976` en `core/http/mensaje-error.spec.ts` (EX-1: 4 casos en un `it.each`) y `Web:S6822` en `layout/shell/shell.html` (EX-2: sin `role="status"` redundante; `shell.spec.ts` comprueba `tagName === 'OUTPUT'`). Resultado: 0 issues y gate OK.
+
+### 6. CI de GitHub (`.github/workflows/ci.yml`)
+
+| Job | Pasos | Falla si |
+|---|---|---|
+| `back` | `npm ci` → `npm run lint` → `npx jest` con `TZ=America/Guayaquil` → `npm run test:cov` con `TZ=UTC` → artefacto `cobertura-back` (siempre) | lint con errores, una prueba falla o la cobertura < 90 % |
+| `front` | `npm ci` (en `frontend`) → `npm run lint` (ng lint) → `npm run test:cov` (Vitest) → `npm run build` → artefacto `cobertura-front` | ídem en el front, o el build falla |
+| `e2e` (después de los dos) | Postgres 16 como *service container* → `schema.sql` + migraciones 001 y 002 con `psql` → `npm run seed:admin` → `npx playwright install --with-deps chromium firefox` → API y `ng serve` en segundo plano → `npm run e2e` → artefacto `reporte-playwright` con `if: always()` | alguna prueba E2E falla o quedan datos E2E |
+
+- Secretos (*Settings → Secrets and variables → Actions*): `E2E_POSTGRES_PASSWORD` (solo letras y números, va dentro de `DATABASE_URL`) y `E2E_ADMIN_PASSWORD`. Variable opcional `E2E_ADMIN_EMAIL`. `JWT_SECRET` se genera al azar en cada ejecución y se enmascara. El archivo no tiene ningún valor real.
+- El job `e2e` usa `TZ=America/Guayaquil` y `APP_TZ=America/Guayaquil` para que navegador, helpers de Node y API compartan el mismo «hoy».
+- **JMeter y ZAP no van en el CI**: son pruebas largas (5 a 20 min por perfil), sus números solo valen en una máquina estable y el escaneo activo ataca la API a propósito. Se ejecutan a demanda con `pruebas/jmeter/scripts/ejecutar-perfil.ps1` y `pruebas/zap/scripts/ejecutar-zap.ps1`.
+- Validación local: el YAML se cargó con `js-yaml` y se comprobó que cada `npm run` del archivo existe en el `package.json` correspondiente. GitHub Actions no se puede ejecutar en local.
+
+**Qué queda por comprobar en GitHub** (primer *push*):
+1. Crear los dos secretos antes de que corra el job `e2e` (sin ellos, el *service container* no arranca o el paso *Comprobar secretos* falla).
+2. Que `npm ci` del front resuelva con `cache-dependency-path: frontend/package-lock.json`.
+3. Que `ng serve` levante en menos de 3 min en el runner y que Playwright reutilice los servidores (`E2E_REUSAR_SERVIDORES=true`).
+4. Que `npx playwright install --with-deps` instale Firefox en `ubuntu-latest`.
+5. Que el artefacto `reporte-playwright` aparezca en la ejecución aunque falle una prueba.
+
+### 7. Resultados de referencia (2026-12-12, Windows 11, Node 24.22.2)
+
+| Herramienta | Pruebas | Cobertura (statements / branches / functions / lines) |
+|---|---|---|
+| Jest (back) | 537 en 63 archivos (465 → 537), con `TZ=UTC` y `TZ=America/Guayaquil` | 98,09 / 96,68 / 97,90 / 98,04 % |
+| Vitest (front) | 455 en 36 archivos (444 → 455) | 100 / 100 / 100 / 100 % |
+| Playwright | 102/102 (50 por navegador + preparación y limpieza), 0 flaky; FE-01 consulta la asistencia de hoy | — |
+| SonarQube | Quality Gate OK, 0 issues | 98,7 % total (back 97,6 %, front 100 %) |
+
+`npm run lint` y `ng lint` sin problemas; `ng build` sin avisos.
+
+### 8. Qué mostrar en la exposición (en orden)
+
+1. El bug de hora: la tabla del punto 2 y, en vivo, `npx jest tests/acceso/acceso.zonaHoraria.test.js` con `TZ=UTC` (relojes a las 18:59, 19:00 y 23:59).
+2. `src/shared/fechas.js`: una sola regla (`fechaNegocio` con `APP_TZ`) usada por accesos, pagos y reportes.
+3. `npm run test:cov` y `cd frontend; npm run test:cov`: los dos resúmenes ≥ 90 % y el HTML de cobertura.
+4. `sonar-scanner` y el dashboard: gate, cobertura de `src` y `frontend/src` por separado, 0 bugs, 0 vulnerabilidades, 0 hotspots; abrir uno de los issues S6819 cerrados y explicar `<output>`.
+5. `.github/workflows/ci.yml`: los tres jobs, los secretos y por qué JMeter y ZAP quedan fuera.
+6. La matriz de trazabilidad sin casos pendientes sin justificar.
+
+### 9. Problemas frecuentes
+
+| Síntoma | Causa y solución |
+|---|---|
+| La cobertura del front sale en 0 % en Sonar | Falta generar `frontend/coverage/frontend/lcov.info` antes del scanner, o se quitó `projectRoot` de `angular.json` (las rutas deben empezar con `frontend/src`) |
+| `File can't be indexed twice` | Un archivo cae en `sonar.sources` y en `sonar.tests` a la vez: los `*.spec.ts` deben estar en `sonar.exclusions` y en `sonar.test.inclusions` |
+| Warning *Missing blame information* | Archivos todavía sin commit; desaparece al hacer commit |
+| `APP_TZ debe ser una zona horaria IANA válida` al arrancar | Usa un nombre IANA, por ejemplo `America/Guayaquil` o `UTC` (no `Ecuador/Quito` ni `GMT-5`) |
+| En CI la entrada responde 422 en E2E de madrugada | El job debe tener `TZ` y `APP_TZ` iguales (ya están en `ci.yml`) |
+
+---
+
+## Fase 8: informe final
+
+_Pendiente._ Informe con las evidencias de todas las fases y README actualizado.
