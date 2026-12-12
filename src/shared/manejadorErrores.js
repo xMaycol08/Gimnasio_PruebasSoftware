@@ -4,11 +4,13 @@ const { ErrorApp } = require('./errores');
 // desde PostgreSQL terminaba en 500; ahora se traducen aquí, en un solo lugar, a 400.
 // Parcial 2: también 22003 (número fuera de rango, p. ej. un id mayor que INTEGER) y 22P02
 // (texto que no se puede convertir al tipo de la columna), que antes daban 500.
+// Fase 6 (OWASP ZAP): 22021, un texto con el carácter NUL (\u0000) que PostgreSQL no admite.
 const ERRORES_BD_VALIDACION = {
   23514: 'Los datos no cumplen una restricción de la base de datos',
   22001: 'Un valor excede la longitud permitida',
   22003: 'Un valor numérico está fuera del rango permitido',
   '22P02': 'Un valor no tiene el formato esperado',
+  22021: 'Un texto contiene caracteres no permitidos',
 };
 
 const manejadorErrores = (err, _req, res, _next) => {
