@@ -4,7 +4,7 @@ Paso a paso para repetir, verificar y exponer el trabajo del segundo parcial en 
 
 > **Secretos:** esta guía nunca muestra valores reales. Donde aparece `***`, va un valor que solo existe en tu `.env` local, que no se sube a Git.
 
-Fases (numeración de la hoja de ruta del plan, sección 7): [F2 (back)](#fase-2-back-end-con-jwt-seguridad-y-postgresql-en-docker) · [F3 (front: clientes y membresías)](#fase-3-front-end-angular-con-vitest-tdd) · [F4 (front: pagos, accesos y reportes)](#fase-4-front-end-pagos-accesos-y-reportes) · [F5 (E2E con Playwright)](#fase-5-pruebas-e2e-con-playwright-chromium-y-firefox) · [F6 a F8](#fases-siguientes)
+Fases (numeración de la hoja de ruta del plan, sección 7): [F2 (back)](#fase-2-back-end-con-jwt-seguridad-y-postgresql-en-docker) · [F3 (front: clientes y membresías)](#fase-3-front-end-angular-con-vitest-tdd) · [F4 (front: pagos, accesos y reportes)](#fase-4-front-end-pagos-accesos-y-reportes) · [F5 (E2E con Playwright)](#fase-5-pruebas-e2e-con-playwright-chromium-y-firefox) · [F6 (JMeter y OWASP ZAP)](#fase-6-estrés-con-jmeter-y-seguridad-con-owasp-zap) · [F7 y F8](#fases-siguientes)
 
 Documentos relacionados: [`plan-pruebas-parcial-2.md`](plan-pruebas-parcial-2.md) · [`matriz-trazabilidad.md`](matriz-trazabilidad.md) · [`estrategia-tdd-front.md`](estrategia-tdd-front.md)
 
@@ -780,13 +780,243 @@ Reportados, **no** corregidos (el back y el front no se tocaron en esta fase):
 
 ---
 
+## Fase 6: estrés con JMeter y seguridad con OWASP ZAP
+
+Pruebas de rendimiento (carga, estrés y pico) con **Apache JMeter 5.6.3** y de seguridad (escaneo pasivo y activo autenticado, antes y después) con **OWASP ZAP 2.17.0**, siempre contra el back local (`http://localhost:3000`) sobre el PostgreSQL de Docker, **nunca** contra Supabase. Resultados completos: [`resultados-estres-jmeter.md`](resultados-estres-jmeter.md) y [`resultados-seguridad-zap.md`](resultados-seguridad-zap.md).
+
+### 1. Qué se agregó
+
+| Ruta | Contenido |
+|---|---|
+| `pruebas/jmeter/gimnasio.jmx` | Plan de JMeter: setUp (login y datos base), 7 grupos de hilos, tearDown, aserciones, timers y listeners |
+| `pruebas/jmeter/perfiles/*.properties` | Perfiles `carga`, `estres` y `pico` (hilos, rampa, duración, pausas, título del reporte) |
+| `pruebas/jmeter/datos/clientes.csv` | 40 000 clientes de prueba: nombre de un integrante del equipo y cédula válida y única |
+| `pruebas/jmeter/scripts/` | `generar-datos.js` (CSV), `ejecutar-perfil.ps1` (CLI + reporte + resumen + limpieza), `resumir-resultados.js` (veredicto), `limpiar-datos.js` |
+| `pruebas/jmeter/resumenes/` | Resumen en Markdown y JSON de cada corrida (versionado) |
+| `pruebas/zap/openapi.json` | OpenAPI 3.0.3 con los 25 endpoints reales, esquemas, errores y `bearerAuth` |
+| `pruebas/zap/gimnasio-zap.yaml` | Plan del Automation Framework: comprobación de que va autenticado, importación OpenAPI, spider, pasivo, **activo** y reportes HTML/JSON/MD |
+| `pruebas/zap/gimnasio-zap-sin-token.yaml` | Cada operación sin token debe responder 401 (`/health*`, 200) |
+| `pruebas/zap/scripts/` | `ejecutar-zap.ps1` (login real → ZAP por CLI con `-Xmx1g` → restaurar base → buscar secretos) y `restaurar-base.js` |
+| `src/modules/acceso/acceso.servicio.js` + `tests/acceso/acceso.servicio.test.js` | Corrección de la carrera CP-ACC-13 (500 → 409), con TDD (hallazgo de JMeter) |
+| `src/config/db.js` + `tests/config/db.pool.test.js` + `.env.example` | Tamaño del pool de PostgreSQL configurable con `DB_POOL_MAX` (1–100, por defecto 10), con TDD (hallazgo de JMeter) |
+| `src/shared/manejadorErrores.js` + `tests/seguridad/limites.test.js` | Texto con el carácter NUL (PostgreSQL 22021) → 400 en vez de 500, con TDD (hallazgo de ZAP) |
+| `docs/resultados-estres-jmeter.md`, `docs/resultados-seguridad-zap.md` | Resultados reales, análisis y antes/después |
+
+No se versionan (`.gitignore`): `pruebas/jmeter/resultados/` (`.jtl` y logs), `pruebas/jmeter/reportes/` (HTML), `pruebas/zap/reportes/` y `pruebas/zap/sesion/`, ni ningún `*.session*`, `*.jtl`, `jmeter.log` o `zap.log`.
+
+### 2. Requisitos
+
+| Herramienta | Versión probada | Dónde estaba en el equipo de referencia |
+|---|---|---|
+| Java | 21.0.9 (JMeter y ZAP piden 17 o más) | `java -version` |
+| Apache JMeter | 5.6.3 | carpeta `apache-jmeter-5.6.3` junto al repo (`P2\apache-jmeter-5.6.3`) |
+| OWASP ZAP | 2.17.0 (instalador de Windows) | `C:\Program Files\ZAP\Zed Attack Proxy\` (`zap.bat` y `zap-2.17.0.jar`) |
+| Memoria libre | ≥ 3 GB | JMeter usa `-Xmx1g` y ZAP `-Xmx1g`; **una herramienta a la vez** (nunca back + JMeter + ZAP de más) |
+| Docker + `.env` | los de la fase 2 | Postgres `gimnasio_postgres` en el 5433 |
+
+No hace falta instalar nada más. Define la ruta de JMeter una vez por terminal:
+
+```powershell
+$env:JMETER_HOME = 'C:\ruta\apache-jmeter-5.6.3'   # carpeta que contiene bin\jmeter.bat
+& "$env:JMETER_HOME\bin\jmeter.bat" --version
+```
+
+### 3. Preparar el entorno (antes de JMeter o ZAP)
+
+```powershell
+# 1. Base de Docker (si no estaba arriba) y conteo inicial
+docker compose up -d postgres
+node pruebas\jmeter\scripts\limpiar-datos.js --contar
+# → tablas: {"cliente":0,"membresia":1,"pago":0,"acceso":0,"usuario":1}  (lo que tengas: anótalo)
+
+# 2. Back en modo producción y SIN rate limit (terminal 1; solo para estas pruebas)
+$env:RATE_LIMIT_ENABLED = 'false'; $env:NODE_ENV = 'production'; npm start
+#    Para estrés y pico, con el pool de PostgreSQL más grande (por defecto 10):
+$env:DB_POOL_MAX = '30'; $env:RATE_LIMIT_ENABLED = 'false'; $env:NODE_ENV = 'production'; npm start
+
+# 3. Comprobar que apunta a Docker (terminal 2)
+curl.exe -s http://localhost:3000/health/db      # {"estado":"ok","baseDeDatos":"conectada"}
+```
+
+Con el rate limit activo (300 peticiones/min por IP), JMeter y ZAP solo verían 429. El límite se prueba aparte (CP-AUTH-09 en Jest y en la fase 2 con `curl.exe`).
+
+### 4. JMeter en la interfaz gráfica
+
+**Abrir el plan.** Las credenciales del admin **no** están en el `.jmx`: el login las lee con `System.getenv`. Defínelas en la misma terminal antes de abrir JMeter (no las escribas en ningún archivo):
+
+```powershell
+$env:ADMIN_EMAIL = '***'; $env:ADMIN_PASSWORD = '***'      # los de tu .env
+& "$env:JMETER_HOME\bin\jmeter.bat" -t pruebas\jmeter\gimnasio.jmx -q pruebas\jmeter\perfiles\carga.properties
+```
+
+`-q` carga un perfil; sin él se usan los valores por defecto (pocos hilos, 60 s), útiles para probar en la GUI.
+
+**Qué contiene cada elemento** (árbol de la izquierda):
+
+| Elemento | Para qué sirve |
+|---|---|
+| *Test Plan* → Variables | `host`, `puerto`, `timeoutMs`, `umbralMs` (2000), `pausaMs`/`pausaRangoMs`; todas leen una propiedad con `${__P(nombre,defecto)}`, así se cambian con `-J` sin editar el plan |
+| *HTTP Request Defaults* (Config Element) | Protocolo, host, puerto, UTF-8, HttpClient4, timeouts: las peticiones solo indican método y ruta |
+| *HTTP Header Manager* (raíz) | `Content-Type` y `Accept: application/json` |
+| *Duration Assertion* (raíz) | Toda respuesta de más de `umbralMs` cuenta como fallida (umbral del punto de quiebre) |
+| `00 setUp` | 1 hilo, 1 vez: login (**JSON Extractor** `token = $.token`, se publica como propiedad), membresía base `jm base …`, cliente fijo con su pago. Si falla, detiene la prueba |
+| `01 Recepción` | Escenario principal: **CSV Data Set** (nombre, cédula) → crear cliente → consultar → pagar → vigencia → entrada → pagos del cliente → salida. *Header Manager* con `Authorization: Bearer ${token}` y *Uniform Random Timer* |
+| `02 Consultas` | Lecturas: listados de clientes, membresías, pagos y accesos, quién está dentro, 3 reportes, `/health` y `/health/db` |
+| `03 Administración` | Crear membresía (`jm …`) y consultarla por id |
+| `04 Login` | Solo login en bucle: mide el costo de bcrypt aparte |
+| `05 Casos erróneos` | 401 sin token, 401 token inválido, 400 cédula inválida, 409 cédula duplicada, 409 doble entrada, 400 id fuera de rango, 404 ruta inexistente. Cada aserción marca *Ignore Status* y exige el código exacto |
+| `06 Carrera CP-ACC-13` | `hilosCarrera` entradas del mismo cliente soltadas a la vez por un *Synchronizing Timer*: una 201 y el resto 409 |
+| `07 Pico` | Solo en el perfil de pico: 280 hilos que llegan juntos (300 con la base), inician sesión y repiten alta, pago, entrada y salida |
+| `99 tearDown` | Verifica que el cliente de la carrera tenga como máximo una entrada abierta (*JSR223 Assertion*) y que `/health/db` responda |
+| Aserciones de cada petición | *Response Assertion* de código (201/200/4xx) y de contenido, y *JSON Assertion* (`$.id_cliente`, `$.token`…) |
+| *Summary Report*, *Aggregate Report*, *Response Time Graph* | Listeners para ver la corrida en la GUI |
+| *View Results Tree* | **Desactivado**: guarda cada petición en memoria y sesga la medición. Actívalo solo para depurar con 1 o 2 hilos |
+
+**Cambiar hilos y rampa.** Cada grupo usa `${__P(hilosFlujo,10)}`, `${__P(rampup,10)}`, `${__P(duracion,60)}`. Dos formas:
+1. Sin editar el plan: abrir con otras propiedades, por ejemplo `-JhilosFlujo=5 -JhilosLecturas=2 -Jduracion=60 -Jrampup=10`, o con `-q` de un perfil.
+2. Editando: en el grupo, reemplaza el campo *Number of Threads* por un número (no guardes el cambio si el plan es el del repositorio).
+
+**Correr y leer.** Botón verde *Start* (Ctrl+R); *Clear All* (Ctrl+E) limpia los listeners. En *Summary Report* mira por petición: *# Samples*, *Average*, *Min/Max*, *Std. Dev.*, *Error %* y *Throughput*. En *Aggregate Report*: *Median*, *90 % Line*, *95 % Line*, *99 % Line* (percentiles). *Response Time Graph* dibuja el tiempo de cada petición a lo largo de la prueba. Al terminar, limpia los datos: `node pruebas\jmeter\scripts\limpiar-datos.js`.
+
+### 5. JMeter por línea de comandos (tres perfiles)
+
+| Perfil | Hilos | Rampa | Duración | Pausa | Objetivo y criterio (plan 5.5) |
+|---|---|---|---|---|---|
+| **carga** | 50 de negocio (35 recepción, 12 consultas, 3 catálogo) + 5 login + 1 errores + 20 carrera | 30 s | 5 min | 250–750 ms | Uso normal: error 0 %, p95 < 500 ms lecturas, < 800 ms escrituras, < 1000 ms login, ≥ 50 req/s |
+| **estres** | escalones 100 → 200 → 300 (70/25/5 %), sin pausa; el de 400 se intentó y el equipo se quedó sin memoria (no hace falta: el quiebre está en 200) | 30 s | 2 min por escalón | 0 | Punto de quiebre: primer escalón con error > 5 % o p95 > 2 s; sin 500 |
+| **pico** | 20 base → +280 en 5 s (a los 60 s, máximo 300) → 20 | 5 s | 4 min (60 base, 60 pico, 120 recuperación) | 250–750 ms | Error ≤ 5 % en el pico; p95 de recuperación ≤ p95 de carga + 20 % |
+
+Con el back del paso 3 arriba:
+
+```powershell
+.\pruebas\jmeter\scripts\ejecutar-perfil.ps1 -Perfil carga
+.\pruebas\jmeter\scripts\ejecutar-perfil.ps1 -Perfil estres -Escalones 100,200,300
+.\pruebas\jmeter\scripts\ejecutar-perfil.ps1 -Perfil pico
+node pruebas\jmeter\scripts\resumir-resultados.js --consolidar-estres
+```
+
+El script carga `ADMIN_EMAIL` y `ADMIN_PASSWORD` del `.env` solo en su proceso (no las imprime ni las pasa con `-J`, porque JMeter escribe las propiedades `-J` en su log), comprueba `/health/db`, usa `HEAP=-Xms512m -Xmx1g` (suficiente para 300 hilos) y ejecuta exactamente:
+
+```powershell
+jmeter.bat -n -t pruebas\jmeter\gimnasio.jmx -q pruebas\jmeter\perfiles\carga.properties `
+  -l pruebas\jmeter\resultados\carga.jtl -j pruebas\jmeter\resultados\carga.log `
+  -e -o pruebas\jmeter\reportes\carga
+# estrés: además -JhilosFlujo=70 -JhilosLecturas=25 -JhilosCatalogo=5 (100 hilos), etc.
+```
+
+Luego genera `pruebas/jmeter/resumenes/<perfil>.md` con el veredicto y borra los datos que creó (cuenta antes y después). `-n` es sin GUI, `-t` el plan, `-l` el archivo de resultados, `-e -o` el reporte HTML (la carpeta debe no existir: el script la borra). Para regenerar un reporte desde un `.jtl`: `jmeter.bat -g pruebas\jmeter\resultados\carga.jtl -o pruebas\jmeter\reportes\carga-regenerado`.
+
+**Abrir e interpretar el reporte HTML** (`start pruebas\jmeter\reportes\carga\index.html`):
+- *Dashboard*: **APDEX** (1 = todos satisfechos; umbrales 500 ms satisfecho y 1500 ms tolerable), gráfico de torta *Requests Summary* (OK vs KO) y la tabla **Statistics** por petición (muestras, KO, % error, media, mín., máx., mediana, p90, p95, p99, transacciones/s, KB/s). *Errors* y *Top 5 Errors by sampler* dicen qué falló y con qué código.
+- *Charts → Over Time*: *Response Times Over Time* (¿suben con el tiempo o con los hilos?), *Active Threads Over Time* (rampa y escalones), *Transactions Per Second* (meseta = saturación).
+- *Charts → Throughput* y *Response Times*: *Response Time Percentiles* y *Response Time vs Threads* (cómo crece el tiempo con la concurrencia).
+- Regla de lectura: si el throughput deja de crecer mientras los hilos aumentan y el tiempo de respuesta sube, el sistema está **saturado**; el primer escalón con error > 5 % o p95 > 2 s es el **punto de quiebre**.
+
+### 6. ZAP en la interfaz gráfica
+
+1. **Abrir ZAP** (menú Inicio → ZAP 2.17.0) → *No, I do not want to persist this session*.
+2. **Puerto del proxy** fuera de 3000, 4200 y 8080: *Tools → Options → Network → Local Servers/Proxies* → puerto `8090`.
+3. **Token** (no lo guardes en ningún archivo):
+   ```powershell
+   curl.exe -s -X POST http://localhost:3000/api/auth/login -H "Content-Type: application/json" -d '{\"email\":\"***\",\"password\":\"***\"}'
+   ```
+   Copia el valor de `token`.
+4. **Cabecera Authorization**: *Tools → Options → Replacer → Add…*: Description `Authorization Bearer`, Match Type *Request Header (will add if not present)*, Match String `Authorization`, Replacement String `Bearer <token>`, *Enable* marcado → Save.
+5. **Importar la API**: *Import → Import an OpenAPI Definition from the Local File System* → `pruebas\zap\openapi.json`, *Target URL* `http://localhost:3000` → Import. En *Sites* aparecen las 18 rutas y en *History* una petición por operación (deben ser 200/201/4xx, no 401).
+6. **Contexto**: en *Sites*, clic derecho en `http://localhost:3000` → *Include in Context → New Context* → nombre `Gimnasio` (queda `http://localhost:3000.*`).
+7. **Escaneo activo**: clic derecho en el contexto o en el sitio → *Attack → Active Scan…* → *Context* `Gimnasio`, *Policy* `Default Policy` → *Start Scan*. La pestaña *Active Scan* muestra el avance por regla.
+8. **Alertas**: pestaña *Alerts*, agrupadas por riesgo (High, Medium, Low, Informational). Cada alerta muestra URL, método, parámetro, ataque, **evidencia**, CWE/WASC, descripción y solución; *Request/Response* muestra la petición exacta.
+9. **Reporte**: *Report → Generate Report…* → plantilla *Traditional HTML Report* → guárdalo en `pruebas\zap\reportes\` (fuera de git).
+10. **Al cerrar**: borra la regla del Replacer (si no, queda guardada en `C:\Users\<usuario>\ZAP\config.xml` con el token) y no guardes la sesión dentro del repo; si la guardas, que sea en `pruebas\zap\sesion\`.
+
+### 7. ZAP por línea de comandos (Automation Framework)
+
+```powershell
+.\pruebas\zap\scripts\ejecutar-zap.ps1 -Fase antes      # y después de corregir: -Fase despues
+```
+
+Qué hace, en orden: comprueba `/health/db`; guarda una **foto** de `membresia`, `cliente`, `pago` y `acceso`; hace un **login real** y deja el JWT solo en las variables de entorno nativas de ZAP del proceso (`ZAP_AUTH_HEADER=Authorization`, `ZAP_AUTH_HEADER_SITE=localhost`, `ZAP_AUTH_HEADER_VALUE=Bearer ***`), con las que ZAP agrega la cabecera a cada petición; ejecuta (lo mismo que hace `zap.bat`, pero con la memoria limitada)
+
+```powershell
+cd "C:\Program Files\ZAP\Zed Attack Proxy"
+java -Xmx1g -jar zap-2.17.0.jar -cmd -silent -host 127.0.0.1 -port 8090 -dir <home temporal> -autorun <repo>\pruebas\zap\gimnasio-zap.yaml
+```
+
+(comprobar autenticación → openapi → spider → pasivo → **activo** → reportes) y luego, ya sin las variables del token, `gimnasio-zap-sin-token.yaml` (cada operación sin token: 401); busca el token y la contraseña en los reportes y en el home temporal; borra el home temporal y **restaura** la base desde la foto.
+
+> ZAP 2.17 **no** expande `${VARIABLE}` dentro de reglas del Replacer ni de cabeceras del *requestor*: envía el texto literal y todo responde 401. Por eso el token entra por `ZAP_AUTH_HEADER_VALUE` y el plan empieza exigiendo `200` en `GET /api/clientes` (si no, termina con aviso). `ZAP_AUTH_HEADER_SITE` compara solo el nombre de host: debe ser `localhost`, no `localhost:3000`. `-cmd` es sin GUI, `-autorun` ejecuta el plan y sale, `-silent` evita las llamadas de ZAP a internet.
+
+Reportes: `pruebas\zap\reportes\zap-<fase>.html`, `.json`, `.md` y `zap-sin-token-<fase>.md`. Código de salida de ZAP: 0 sin problemas, 1 errores del plan, 2 avisos (en el plan sin token, un aviso = una ruta que no respondió 401).
+
+### 8. Limpieza y verificación
+
+```powershell
+node pruebas\jmeter\scripts\limpiar-datos.js --contar     # mismos números que en el paso 3
+node pruebas\zap\scripts\restaurar-base.js --contar
+Select-String -Path pruebas\zap\reportes\*, pruebas\jmeter\resumenes\* -Pattern 'eyJhbGci' -List   # sin resultados: no hay JWT
+```
+
+Detén el back (Ctrl+C en la terminal 1). Postgres queda como estaba (`docker compose ps`: *healthy*).
+
+### 9. Resultados obtenidos (2026-12-12)
+
+Detalle y análisis en [`resultados-estres-jmeter.md`](resultados-estres-jmeter.md) y [`resultados-seguridad-zap.md`](resultados-seguridad-zap.md).
+
+| Prueba | Resultado | Veredicto |
+|---|---|---|
+| Carga (56 hilos + carrera de 20, 5 min) | 26 048 muestras, 85,07 req/s, p95 311 ms, 0 % de error, 0 × 5xx | **Aprobado** (antes de corregir CP-ACC-13: 3 × 500, no aprobado) |
+| Estrés 100 / 200 / 300 hilos (pool 30) | 144 / 205 / 233 req/s; p95 1 613 / 2 245 / 2 447 ms; error 0,25 / 9,34 / 26,06 %; 0 × 5xx | Punto de quiebre en **200 hilos** (con pool 10: 1,86 / 12,78 / 28,41 %) |
+| Pico 20 → 300 → 20 | 91,87 % de error durante la ráfaga (280 logins simultáneos saturan el hilo de Node con bcrypt); recuperación inmediata (p95 8 ms); 0 × 5xx | **No aprobado**: riesgo documentado |
+| ZAP autenticado (antes → después) | Alertas: 1 alta de confianza baja (Path Traversal, falso positivo), 1 baja (Timestamp, falso positivo), 2 informativas; 1 × 500 por carácter NUL en el log del back → 0 | Sin alertas reales altas o medias; 500 corregido |
+| ZAP sin token | 23 operaciones → 401, `/health*` → 200, en las dos fases | Cumple |
+
+### 10. Qué mostrar en la exposición (en orden)
+
+1. **El plan en la GUI** (5 min): abrir `gimnasio.jmx` con `-q perfiles\carga.properties`; recorrer el árbol: variables con `__P`, *HTTP Request Defaults*, setUp con el login y el **JSON Extractor** `$.token`, *Header Manager* `Bearer ${token}`, **CSV Data Set** (abrir `clientes.csv`: nombres del equipo y cédulas válidas), aserciones de código y contenido, *Duration Assertion*, timers, grupo de errores y la carrera con el *Synchronizing Timer*. Comparar con el plan de clase (410 hilos, solo login y crear reserva, sin aserciones ni CSV).
+2. **Corrida corta en vivo**: `-JhilosFlujo=5 -Jduracion=30`, *Start*, y leer *Summary Report* y *Aggregate Report*: «*Average* es la media; el **p95** dice que el 95 % de las peticiones tardó menos que eso, es lo que siente casi todo usuario; *Throughput* son peticiones por segundo que el sistema completa; *Error %* incluye aserciones fallidas, no solo HTTP 5xx».
+3. **Reporte HTML de carga**: APDEX, tabla Statistics (veredicto: aprobado) y *Response Times Over Time*.
+4. **Estrés**: la tabla de escalones de `resultados-estres-jmeter.md` y *Transactions Per Second* de un escalón alto: el throughput se aplana mientras los tiempos suben → saturación; explicar el punto de quiebre (200 hilos) y el cuello de botella: primero la espera por una conexión del pool (`/health` ~40 ms vs `/health/db` ~460 ms), después el único hilo de Node (bcrypt + listados sin paginación). Mostrar la tabla pool 10 vs pool 30.
+5. **Pico**: *Active Threads Over Time* (la ráfaga) junto a *Response Times Over Time* (sube durante el pico y baja en la recuperación) y la tabla de tramos.
+6. **Defecto encontrado por JMeter**: la carrera CP-ACC-13 daba 3 × 500; mostrar la prueba Jest nueva (roja antes, verde después), el cambio de 10 líneas en `acceso.servicio.js` y la corrida de carga después (0 × 500, 1 × 201 + 19 × 409). Igual con `DB_POOL_MAX` (estrés 100: error 1,86 % → 0,25 %).
+7. **ZAP en la GUI**: importar `openapi.json`, la regla del Replacer, lanzar el activo unos segundos y abrir una alerta (URL, evidencia, CWE, solución).
+8. **ZAP por CLI**: mostrar `gimnasio-zap.yaml` (jobs en orden, sin secretos: el token entra por `ZAP_AUTH_HEADER_VALUE`), contar la lección del primer escaneo sin autenticar y abrir `zap-antes.html` vs `zap-despues.html`. Mostrar el 500 por el carácter NUL (log del back) y la prueba Jest que lo cubre.
+9. **Tabla antes/después** de `resultados-seguridad-zap.md`: cada alerta con su severidad, si es real o falso positivo y por qué; relación con los hallazgos de P2 (CSP, CORS, 500, `X-Powered-By`, `nosniff`) corregidos en la fase 2.
+10. **Higiene**: `.gitignore` (sin `.jtl`, sesiones ni reportes crudos), la búsqueda de `eyJhbGci` sin resultados, la base con el mismo conteo que al inicio.
+
+Cómo explicar cada alerta de ZAP: **riesgo** (impacto × probabilidad, High/Medium/Low/Informational), **confianza** (qué tan seguro está ZAP), **CWE** (tipo de debilidad), **evidencia** (lo que ZAP vio en la respuesta) y **por qué aplica o no** a una API que solo devuelve JSON con JWT en cabecera (sin cookies ni HTML).
+
+### 11. Problemas frecuentes
+
+| Síntoma | Causa y solución |
+|---|---|
+| El setUp falla en el login (400) y la prueba se detiene | Faltan `ADMIN_EMAIL`/`ADMIN_PASSWORD` en el entorno de JMeter: defínelas en la terminal antes de abrir `jmeter.bat` (el script lo hace solo) |
+| Todas las peticiones dan 429 | El back corre con el rate limit activo: reinícialo con `$env:RATE_LIMIT_ENABLED='false'` |
+| `Cannot write to ... reportes\carga` / `-o folder is not empty` | La carpeta del reporte debe no existir: bórrala (el script lo hace) |
+| `CSV ... clientes.csv not found` | Abre JMeter con la ruta del `.jmx` del repo: el CSV se resuelve relativo al plan (`datos/clientes.csv`) |
+| Muchos 409 en `CP-CLI-05` | Quedaron clientes de una corrida anterior con las mismas cédulas: `node pruebas\jmeter\scripts\limpiar-datos.js` |
+| `java.lang.OutOfMemoryError` en JMeter | Sube el heap si hay memoria: `$env:HEAP='-Xms1g -Xmx2g'`; nunca dejes *View Results Tree* activo en CLI |
+| El sistema operativo (o Claude Code) detiene procesos por falta de memoria | Corre **una cosa a la vez**: detén el back y JMeter antes de ZAP, cierra programas pesados y limita el estrés a 300 hilos |
+| ZAP: `Address already in use` | Otro ZAP abierto en el 8090: ciérralo o usa `-Puerto 8091` |
+| ZAP: las peticiones importadas dan 401 | GUI: el token venció (1 h) o la regla del Replacer está desactivada. CLI: falta `ZAP_AUTH_HEADER_VALUE` o `ZAP_AUTH_HEADER_SITE` tiene puerto (usa `localhost`); el job *Comprobar autenticación* lo avisa |
+| ZAP: el plan sin token termina con código 2 | Alguna ruta respondió algo distinto de 401 sin token: revisa `zap-sin-token-<fase>.md` y la salida del *requestor* |
+
+### 12. Hallazgos y cambios en el back de esta fase
+
+| Origen | Hallazgo | Cambio (TDD: prueba primero en rojo) | Antes → después |
+|---|---|---|---|
+| JMeter, carga (CP-ACC-13) | 20 entradas simultáneas del mismo cliente: el índice único frenaba la segunda, pero la API respondía 500 | `acceso.servicio.js`: `23505` → 409; 2 pruebas en `acceso.servicio.test.js` | 3 × 500 → 0 (1 × 201 + 19 × 409) |
+| JMeter, estrés | Espera por conexión del pool de `pg` (fijo en 10) | `db.js`: `DB_POOL_MAX` (1–100, por defecto 10); 10 pruebas en `db.pool.test.js` | Estrés 100: error 1,86 % → 0,25 %, p95 1 888 → 1 613 ms |
+| ZAP, activo | Texto con `\u0000` → PostgreSQL 22021 → 500 | `manejadorErrores.js`: 22021 → 400; 2 pruebas en `limites.test.js` | 1 × 500 → 0 |
+| JMeter, pico | 280 logins a la vez bloquean el hilo de Node (bcrypt en JavaScript) | **No se cambió** (cambio grande o de diseño): en producción el rate limit de login responde 429; opciones: `bcrypt` nativo o *worker*, varias instancias | Riesgo documentado |
+
+Verificación final: Jest 465/465 (cobertura 97,53 / 95,95 / 96,8 / 97,47 %), lint del back con 0 problemas, Vitest 444/444 (100 %), `ng lint` sin problemas, Playwright 102/102 en Chromium y Firefox, base con el conteo inicial y sin secretos en los archivos nuevos.
+
+---
+
 ## Fases siguientes
 
-### F6: JMeter y OWASP ZAP
-_Pendiente._
-
 ### F7: cobertura 90/90, SonarQube y CI
-_Pendiente._ Incluye los casos UB pendientes del back y la observación de la fecha UTC en la entrada.
+_Pendiente._ Incluye los casos UB pendientes del back, la observación de la fecha UTC en la entrada y los riesgos de rendimiento de la F6 (login con bcrypt en el hilo de Node, listados sin paginación).
 
 ### F8: informe final
 _Pendiente._
