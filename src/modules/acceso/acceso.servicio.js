@@ -33,6 +33,13 @@ const crearServicio = ({
       throw new ErrorReglaNegocio('Membresía vencida o inexistente');
     }
 
+    // Corrección parcial 1: antes no se revisaba si había una entrada abierta (doble entrada),
+    // ahora se consulta buscarAbiertoPorCliente y se responde 409.
+    const accesoAbierto = await repositorio.buscarAbiertoPorCliente(idCliente);
+    if (accesoAbierto) {
+      throw new ErrorConflicto('El cliente ya tiene una entrada abierta');
+    }
+
     return repositorio.crearEntrada({
       id_cliente: idCliente,
       fecha_hora_entrada: fechaHora,

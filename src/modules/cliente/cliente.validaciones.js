@@ -37,7 +37,8 @@ function validarNombre(nombre) {
 }
 
 function validarCedula(cedula) {
-  if (typeof cedula !== 'string' || !/^\d{9,11}$/.test(cedula)) {
+  // Corrección parcial 1: antes /^\d{9,11}$/ aceptaba 9 u 11 dígitos, ahora exige exactamente 10.
+  if (typeof cedula !== 'string' || !/^\d{10}$/.test(cedula)) {
     throw new ErrorValidacion('La cédula debe tener 10 dígitos');
   }
 

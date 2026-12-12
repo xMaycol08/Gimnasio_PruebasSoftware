@@ -11,7 +11,8 @@ const calcularPermanenciaMinutos = (fechaEntrada, fechaSalida) => {
     throw new RangeError('La fecha de salida no puede ser anterior a la de entrada');
   }
 
-  return Math.floor(diffMs / (1000 * 60 * 60));
+  // Corrección parcial 1: antes dividía entre (1000 * 60 * 60) (horas), ahora entre (1000 * 60) (minutos).
+  return Math.floor(diffMs / (1000 * 60));
 };
 
 module.exports = {
