@@ -13,6 +13,9 @@ module.exports = [
       'frontend/dist/',
       'frontend/.angular/',
       'frontend/coverage/',
+      // E2E (Playwright): reportes, trazas y resultados generados.
+      'e2e/playwright-report*/',
+      'e2e/test-results*/',
     ],
   },
   js.configs.recommended,

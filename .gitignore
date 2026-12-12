@@ -27,3 +27,13 @@ npm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# E2E con Playwright (fase 5): reportes, resultados, trazas y videos generados
+e2e/playwright-report/
+e2e/test-results/
+e2e/playwright-report-demo/
+e2e/test-results-demo/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
