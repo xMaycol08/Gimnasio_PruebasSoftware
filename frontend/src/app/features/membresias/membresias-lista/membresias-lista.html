@@ -1,0 +1,118 @@
+<section class="pagina" aria-labelledby="titulo-membresias">
+  <header class="pagina-cabecera">
+    <div>
+      <h1 id="titulo-membresias" class="pagina-titulo">Membresías</h1>
+      <p class="pagina-subtitulo">Catálogo de planes con su precio y duración.</p>
+    </div>
+    <a class="boton boton-primario" routerLink="/membresias/nueva" data-testid="boton-nueva-membresia"
+      >+ Nueva membresía</a
+    >
+  </header>
+
+  @if (errorAccion(); as mensaje) {
+    <div class="aviso aviso-error" role="alert" data-testid="mensaje-error">
+      <span>{{ mensaje }}</span>
+      <button
+        type="button"
+        class="boton boton-texto peligro"
+        aria-label="Cerrar aviso"
+        (click)="errorAccion.set(null)"
+        data-testid="boton-cerrar-error"
+      >✕</button>
+    </div>
+  }
+
+  <div class="tarjeta tarjeta-sin-relleno">
+    @if (cargando()) {
+      <div class="estado" role="status" data-testid="estado-cargando">
+        <span class="indicador" aria-hidden="true"></span>
+        <p>Cargando membresías…</p>
+      </div>
+    } @else if (errorCarga(); as mensaje) {
+      <div class="estado">
+        <p class="aviso aviso-error" role="alert" data-testid="mensaje-error">{{ mensaje }}</p>
+        <button type="button" class="boton boton-secundario" (click)="cargar()" data-testid="boton-reintentar">
+          Reintentar
+        </button>
+      </div>
+    } @else if (membresias().length === 0) {
+      <div class="estado" data-testid="estado-vacio">
+        <p class="estado-titulo">Aún no hay membresías</p>
+        <p>Crea el primer plan (por ejemplo, «mensual» a 30 días).</p>
+      </div>
+    } @else {
+      <div class="barra-herramientas">
+        <div class="campo buscador">
+          <label for="buscar-membresia" class="solo-lectores">Buscar membresía</label>
+          <input
+            id="buscar-membresia"
+            type="search"
+            placeholder="Buscar por nombre"
+            [value]="busqueda()"
+            (input)="buscar($event)"
+            data-testid="campo-buscar"
+          />
+        </div>
+        <span class="contador" aria-live="polite" data-testid="contador">{{ contador() }}</span>
+      </div>
+
+      @if (filtradas().length === 0) {
+        <div class="estado" data-testid="estado-sin-resultados">
+          <p class="estado-titulo">Sin resultados</p>
+          <p>Ninguna membresía coincide con «{{ busqueda() }}».</p>
+        </div>
+      } @else {
+        <div class="tabla-contenedor">
+          <table class="tabla" data-testid="tabla-membresias">
+            <caption class="solo-lectores">Catálogo de membresías</caption>
+            <thead>
+              <tr>
+                <th scope="col">Nombre</th>
+                <th scope="col" class="numero">Precio</th>
+                <th scope="col" class="numero">Duración</th>
+                <th scope="col" class="columna-acciones"><span class="solo-lectores">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (membresia of filtradas(); track membresia.id_membresia) {
+                <tr [attr.data-testid]="'fila-membresia-' + membresia.id_membresia">
+                  <td><strong>{{ membresia.nombre }}</strong></td>
+                  <td class="numero">{{ membresia.precio | currency: 'USD' }}</td>
+                  <td class="numero">{{ membresia.duracion_dias }} {{ membresia.duracion_dias === 1 ? 'día' : 'días' }}</td>
+                  <td class="columna-acciones">
+                    <a
+                      class="boton boton-texto"
+                      [routerLink]="['/membresias', membresia.id_membresia, 'editar']"
+                      [attr.aria-label]="'Editar la membresía ' + membresia.nombre"
+                      [attr.data-testid]="'boton-editar-' + membresia.id_membresia"
+                      >Editar</a
+                    >
+                    <button
+                      type="button"
+                      class="boton boton-texto peligro"
+                      [attr.aria-label]="'Eliminar la membresía ' + membresia.nombre"
+                      (click)="porEliminar.set(membresia)"
+                      [attr.data-testid]="'boton-eliminar-' + membresia.id_membresia"
+                    >
+                      Eliminar
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </div>
+</section>
+
+@if (porEliminar(); as membresia) {
+  <app-dialogo-confirmacion
+    titulo="Eliminar membresía"
+    [mensaje]="'¿Eliminar la membresía «' + membresia.nombre + '»? Esta acción no se puede deshacer.'"
+    [ocupado]="eliminando()"
+    (confirmar)="eliminar(membresia)"
+    (cancelar)="cerrarDialogo()"
+  />
+}
