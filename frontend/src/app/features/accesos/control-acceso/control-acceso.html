@@ -1,0 +1,196 @@
+<section class="pagina" aria-labelledby="titulo-accesos">
+  <header class="pagina-cabecera">
+    <div>
+      <h1 id="titulo-accesos" class="pagina-titulo">Accesos</h1>
+      <p class="pagina-subtitulo">Entradas y salidas del gimnasio. Solo entra quien tiene un pago vigente.</p>
+    </div>
+  </header>
+
+  @if (rechazo(); as r) {
+    <div class="aviso aviso-error" role="alert" data-testid="mensaje-error">
+      <div>
+        <strong data-testid="titulo-rechazo">{{ r.titulo }}</strong>
+        <p class="aviso-detalle">{{ r.mensaje }}</p>
+        @if (r.clientePago !== null) {
+          <a
+            routerLink="/pagos/nuevo"
+            [queryParams]="{ cliente: r.clientePago }"
+            data-testid="enlace-registrar-pago"
+            >Registrar o renovar el pago de este cliente</a
+          >
+        }
+      </div>
+      <button
+        type="button"
+        class="boton boton-texto peligro"
+        aria-label="Cerrar aviso"
+        (click)="rechazo.set(null)"
+        data-testid="boton-cerrar-error"
+      >✕</button>
+    </div>
+  }
+
+  @if (cargando()) {
+    <div class="tarjeta">
+      <div class="estado" role="status" data-testid="estado-cargando">
+        <span class="indicador" aria-hidden="true"></span>
+        <p>Cargando accesos…</p>
+      </div>
+    </div>
+  } @else if (errorCarga(); as mensaje) {
+    <div class="tarjeta">
+      <div class="estado">
+        <p class="aviso aviso-error" role="alert" data-testid="mensaje-error-carga">{{ mensaje }}</p>
+        <button type="button" class="boton boton-secundario" (click)="cargar()" data-testid="boton-reintentar">
+          Reintentar
+        </button>
+      </div>
+    </div>
+  } @else if (clientes().length === 0) {
+    <div class="tarjeta">
+      <div class="estado" data-testid="estado-sin-clientes">
+        <p class="estado-titulo">No hay clientes registrados</p>
+        <a class="boton boton-primario" routerLink="/clientes/nuevo">Registrar un cliente</a>
+      </div>
+    </div>
+  } @else {
+    <div class="tarjeta tarjeta-sin-relleno">
+      <div class="seccion-cabecera">
+        <h2 class="seccion-titulo">Registrar movimiento</h2>
+      </div>
+      <div class="filtros">
+        <div class="campo campo-ancho">
+          <label for="acceso-cliente">Cliente</label>
+          <select id="acceso-cliente" (change)="elegir($event)" data-testid="campo-id_cliente">
+            <option value="" disabled selected>Elige un cliente</option>
+            @for (c of clientes(); track c.id_cliente) {
+              <option [value]="c.id_cliente">{{ c.nombre }} · {{ c.cedula }}</option>
+            }
+          </select>
+        </div>
+        <button
+          type="button"
+          class="boton boton-primario"
+          [disabled]="seleccionado() === null || procesando()"
+          (click)="registrarEntrada()"
+          data-testid="boton-entrada"
+        >
+          Registrar entrada
+        </button>
+        <button
+          type="button"
+          class="boton boton-secundario"
+          [disabled]="seleccionado() === null || procesando()"
+          (click)="registrarSalida(seleccionado()!)"
+          data-testid="boton-salida"
+        >
+          Registrar salida
+        </button>
+      </div>
+    </div>
+
+    <div class="tarjeta tarjeta-sin-relleno">
+      <div class="seccion-cabecera">
+        <h2 class="seccion-titulo">Dentro ahora</h2>
+        <span class="contador" aria-live="polite" data-testid="contador-dentro">{{ contadorDentro() }}</span>
+      </div>
+      @if (dentro().length === 0) {
+        <div class="estado" data-testid="estado-vacio-dentro">
+          <p>Nadie está dentro en este momento.</p>
+        </div>
+      } @else {
+        <div class="tabla-contenedor">
+          <table class="tabla" data-testid="tabla-dentro">
+            <caption class="solo-lectores">Clientes dentro del gimnasio</caption>
+            <thead>
+              <tr>
+                <th scope="col">Cliente</th>
+                <th scope="col">Cédula</th>
+                <th scope="col">Entrada</th>
+                <th scope="col" class="columna-acciones"><span class="solo-lectores">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (a of dentro(); track a.id_acceso) {
+                <tr [attr.data-testid]="'fila-dentro-' + a.id_cliente">
+                  <td><strong>{{ a.nombre ?? 'Cliente #' + a.id_cliente }}</strong></td>
+                  <td>{{ a.cedula }}</td>
+                  <td>{{ a.fecha_hora_entrada | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td class="columna-acciones">
+                    <button
+                      type="button"
+                      class="boton boton-texto"
+                      [disabled]="procesando()"
+                      [attr.aria-label]="'Registrar la salida de ' + (a.nombre ?? 'Cliente #' + a.id_cliente)"
+                      (click)="registrarSalida(a.id_cliente)"
+                      [attr.data-testid]="'boton-salida-' + a.id_cliente"
+                    >
+                      Registrar salida
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+
+    <div class="tarjeta tarjeta-sin-relleno">
+      <div class="seccion-cabecera">
+        <h2 class="seccion-titulo">Historial</h2>
+      </div>
+      <div class="filtros">
+        <div class="campo campo-ancho">
+          <label for="filtro-cliente">Filtrar por cliente</label>
+          <select id="filtro-cliente" (change)="filtrar($event)" data-testid="campo-filtro-cliente">
+            <option value="">Todos los clientes</option>
+            @for (c of clientes(); track c.id_cliente) {
+              <option [value]="c.id_cliente">{{ c.nombre }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      @if (historial().length === 0) {
+        <div class="estado" data-testid="estado-vacio">
+          <p class="estado-titulo">Aún no hay accesos</p>
+          <p>Las entradas y salidas registradas aparecerán aquí.</p>
+        </div>
+      } @else {
+        <div class="tabla-contenedor">
+          <table class="tabla" data-testid="tabla-accesos">
+            <caption class="solo-lectores">Historial de accesos</caption>
+            <thead>
+              <tr>
+                <th scope="col">Cliente</th>
+                <th scope="col">Entrada</th>
+                <th scope="col">Salida</th>
+                <th scope="col">Estado</th>
+                <th scope="col" class="numero">Permanencia</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (a of historial(); track a.id_acceso) {
+                <tr [attr.data-testid]="'fila-acceso-' + a.id_acceso">
+                  <td><strong>{{ nombreDe(a.id_cliente) }}</strong></td>
+                  <td>{{ a.fecha_hora_entrada | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ (a.fecha_hora_salida | date: 'dd/MM/yyyy HH:mm') ?? '—' }}</td>
+                  <td>
+                    <span
+                      [class]="a.fecha_hora_salida ? 'etiqueta etiqueta-cerrado' : 'etiqueta etiqueta-abierto'"
+                      [attr.data-testid]="'estado-acceso-' + a.id_acceso"
+                      >{{ a.fecha_hora_salida ? 'Cerrado' : 'Abierto' }}</span
+                    >
+                  </td>
+                  <td class="numero">
+                    {{ a.permanencia_minutos === undefined ? 'En curso' : a.permanencia_minutos + ' min' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+</section>
