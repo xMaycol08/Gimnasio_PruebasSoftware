@@ -1,0 +1,124 @@
+<section class="pagina" aria-labelledby="titulo-clientes">
+  <header class="pagina-cabecera">
+    <div>
+      <h1 id="titulo-clientes" class="pagina-titulo">Clientes</h1>
+      <p class="pagina-subtitulo">Personas registradas en el gimnasio.</p>
+    </div>
+    <a class="boton boton-primario" routerLink="/clientes/nuevo" data-testid="boton-nuevo-cliente">+ Nuevo cliente</a>
+  </header>
+
+  @if (errorAccion(); as mensaje) {
+    <div class="aviso aviso-error" role="alert" data-testid="mensaje-error">
+      <span>{{ mensaje }}</span>
+      <button
+        type="button"
+        class="boton boton-texto peligro"
+        aria-label="Cerrar aviso"
+        (click)="errorAccion.set(null)"
+        data-testid="boton-cerrar-error"
+      >✕</button>
+    </div>
+  }
+
+  <div class="tarjeta tarjeta-sin-relleno">
+    @if (cargando()) {
+      <div class="estado" role="status" data-testid="estado-cargando">
+        <span class="indicador" aria-hidden="true"></span>
+        <p>Cargando clientes…</p>
+      </div>
+    } @else if (errorCarga(); as mensaje) {
+      <div class="estado">
+        <p class="aviso aviso-error" role="alert" data-testid="mensaje-error">{{ mensaje }}</p>
+        <button type="button" class="boton boton-secundario" (click)="cargar()" data-testid="boton-reintentar">
+          Reintentar
+        </button>
+      </div>
+    } @else if (clientes().length === 0) {
+      <div class="estado" data-testid="estado-vacio">
+        <p class="estado-titulo">Aún no hay clientes registrados</p>
+        <p>Registra el primero para empezar a vender membresías.</p>
+      </div>
+    } @else {
+      <div class="barra-herramientas">
+        <div class="campo buscador">
+          <label for="buscar-cliente" class="solo-lectores">Buscar cliente</label>
+          <input
+            id="buscar-cliente"
+            type="search"
+            placeholder="Buscar por nombre, cédula, correo o teléfono"
+            [value]="busqueda()"
+            (input)="buscar($event)"
+            data-testid="campo-buscar"
+          />
+        </div>
+        <span class="contador" aria-live="polite" data-testid="contador">{{ contador() }}</span>
+      </div>
+
+      @if (filtrados().length === 0) {
+        <div class="estado" data-testid="estado-sin-resultados">
+          <p class="estado-titulo">Sin resultados</p>
+          <p>Ningún cliente coincide con «{{ busqueda() }}».</p>
+        </div>
+      } @else {
+        <div class="tabla-contenedor">
+          <table class="tabla" data-testid="tabla-clientes">
+            <caption class="solo-lectores">Lista de clientes</caption>
+            <thead>
+              <tr>
+                <th scope="col">Nombre</th>
+                <th scope="col">Cédula</th>
+                <th scope="col">Teléfono</th>
+                <th scope="col">Correo</th>
+                <th scope="col" class="columna-acciones"><span class="solo-lectores">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (cliente of filtrados(); track cliente.id_cliente) {
+                <tr [attr.data-testid]="'fila-cliente-' + cliente.id_cliente">
+                  <td><strong>{{ cliente.nombre }}</strong></td>
+                  <td>{{ cliente.cedula }}</td>
+                  <td [attr.data-testid]="'telefono-cliente-' + cliente.id_cliente">
+                    @if (cliente.telefono) {
+                      {{ cliente.telefono }}
+                    } @else {
+                      <span class="texto-tenue">—</span>
+                    }
+                  </td>
+                  <td>{{ cliente.email }}</td>
+                  <td class="columna-acciones">
+                    <a
+                      class="boton boton-texto"
+                      [routerLink]="['/clientes', cliente.id_cliente, 'editar']"
+                      [attr.aria-label]="'Editar a ' + cliente.nombre"
+                      [attr.data-testid]="'boton-editar-' + cliente.id_cliente"
+                      >Editar</a
+                    >
+                    <button
+                      type="button"
+                      class="boton boton-texto peligro"
+                      [attr.aria-label]="'Eliminar a ' + cliente.nombre"
+                      (click)="porEliminar.set(cliente)"
+                      [attr.data-testid]="'boton-eliminar-' + cliente.id_cliente"
+                    >
+                      Eliminar
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </div>
+</section>
+
+@if (porEliminar(); as cliente) {
+  <app-dialogo-confirmacion
+    titulo="Eliminar cliente"
+    [mensaje]="'¿Eliminar a ' + cliente.nombre + ' (cédula ' + cliente.cedula + ')? Esta acción no se puede deshacer.'"
+    [ocupado]="eliminando()"
+    (confirmar)="eliminar(cliente)"
+    (cancelar)="cerrarDialogo()"
+  />
+}
