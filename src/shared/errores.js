@@ -13,6 +13,13 @@ class ErrorValidacion extends ErrorApp {
   }
 }
 
+// 401: falta autenticación o las credenciales/el token no son válidos (parcial 2)
+class ErrorNoAutenticado extends ErrorApp {
+  constructor(mensaje) {
+    super(mensaje, 401);
+  }
+}
+
 // 404: el recurso solicitado no existe
 class ErrorNoEncontrado extends ErrorApp {
   constructor(mensaje) {
@@ -37,6 +44,7 @@ class ErrorReglaNegocio extends ErrorApp {
 module.exports = {
   ErrorApp,
   ErrorValidacion,
+  ErrorNoAutenticado,
   ErrorNoEncontrado,
   ErrorConflicto,
   ErrorReglaNegocio,
