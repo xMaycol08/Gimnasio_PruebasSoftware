@@ -2,6 +2,8 @@ const request = require('supertest');
 const crearApp = require('../src/app');
 const db = require('../src/config/db');
 const { ErrorConflicto } = require('../src/shared/errores');
+// Parcial 2: las rutas /api exigen JWT.
+const { cabeceraAuth } = require('./helpers/token');
 
 jest.mock('../src/config/db', () => ({ query: jest.fn(), cerrar: jest.fn() }));
 
@@ -40,19 +42,20 @@ describe('API base', () => {
   test('JSON mal formado responde 400', async () => {
     const res = await request(app)
       .post('/api/ejemplo')
+      .set(cabeceraAuth())
       .set('Content-Type', 'application/json')
       .send('{ invalido');
     expect(res.status).toBe(400);
   });
 
   test('un módulo cargado automáticamente responde', async () => {
-    const res = await request(app).get('/api/ejemplo');
+    const res = await request(app).get('/api/ejemplo').set(cabeceraAuth());
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ modulo: 'ejemplo' });
   });
 
   test('los errores de negocio usan su código HTTP', async () => {
-    const res = await request(app).get('/api/ejemplo/conflicto');
+    const res = await request(app).get('/api/ejemplo/conflicto').set(cabeceraAuth());
     expect(res.status).toBe(409);
     expect(res.body.error).toBe(new ErrorConflicto('ya existe').message);
   });

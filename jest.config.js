@@ -6,6 +6,8 @@ module.exports = {
   roots: ['<rootDir>/tests', '<rootDir>/src'],
   testMatch: ['**/*.test.js'],
   testPathIgnorePatterns: ['/node_modules/'],
+  // Parcial 2: JWT_SECRET aleatorio y rate limit desactivado para todas las pruebas.
+  setupFiles: ['<rootDir>/tests/setup/entorno.js'],
   collectCoverageFrom: ['src/**/*.js', '!src/server.js'],
   coverageDirectory: 'coverage',
   coverageReporters: ['text', 'text-summary', 'lcov'],
