@@ -33,6 +33,25 @@ const opcionesSsl = (url) => {
   return valor === 'true' ? SSL_ACTIVO : false;
 };
 
+// Fase 6 (estrés con JMeter): con el máximo fijo de 10 conexiones las peticiones esperaban turno en
+// el pool (GET /health/db ~500 ms con 100 hilos frente a ~30 ms de GET /health). DB_POOL_MAX lo
+// vuelve configurable; sin definir se mantiene 10, el valor por defecto de pg. Tope 100, el
+// max_connections por defecto de PostgreSQL.
+const POOL_MAX_POR_DEFECTO = 10;
+const POOL_MAX_TOPE = 100;
+
+const tamanoPool = () => {
+  const valor = process.env.DB_POOL_MAX;
+  if (valor === undefined || valor === '') {
+    return POOL_MAX_POR_DEFECTO;
+  }
+  const numero = Number(valor);
+  if (!/^\d+$/.test(valor) || numero < 1 || numero > POOL_MAX_TOPE) {
+    throw new Error(`DB_POOL_MAX debe ser un entero entre 1 y ${POOL_MAX_TOPE}`);
+  }
+  return numero;
+};
+
 // El pool se crea la primera vez que se usa, así los tests no necesitan DATABASE_URL.
 const obtenerPool = () => {
   if (!pool) {
@@ -42,6 +61,7 @@ const obtenerPool = () => {
     pool = new Pool({
       connectionString: process.env.DATABASE_URL,
       ssl: opcionesSsl(process.env.DATABASE_URL),
+      max: tamanoPool(),
     });
   }
   return pool;
