@@ -1,0 +1,38 @@
+.login {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 1.5rem;
+  background:
+    radial-gradient(circle at 15% 10%, rgb(15 118 110 / 12%), transparent 40%),
+    var(--color-fondo);
+}
+
+.login-tarjeta {
+  display: grid;
+  gap: 1.25rem;
+  width: min(420px, 100%);
+  padding: 2rem;
+}
+
+.login-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.login-cabecera h1 {
+  font-size: 1.4rem;
+}
+
+.marca {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 12px;
+  background: var(--color-acento);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.25rem;
+}
