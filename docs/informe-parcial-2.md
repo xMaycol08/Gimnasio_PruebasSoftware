@@ -88,7 +88,7 @@ Verificar la calidad del Sistema de Gestión de Gimnasio (API y front-end conect
 | Seguridad | OWASP ZAP (Automation Framework) | 2.17.0 |
 | Calidad estática | SonarQube Community con sonar-scanner | 26.9 con scanner 8.1.0.6389 |
 | Base de datos local | PostgreSQL en Docker (`docker compose`) | 16 |
-| Base de datos de producción | PostgreSQL en Supabase | — (no se usa como objetivo de JMeter ni de ZAP) |
+| Base de datos del primer parcial | PostgreSQL en Supabase | — (ya no se usa; nunca fue objetivo de JMeter ni de ZAP) |
 | Integración continua | GitHub Actions (`ubuntu-latest`) | — |
 
 ### 4.2 Arquitectura
@@ -102,7 +102,7 @@ Navegador ──> Front Angular 22 (http://localhost:4200)
                  │  módulos: auth, cliente, membresia, pago, acceso, reporte
                  │  servicio → validaciones → repositorio (SQL parametrizado)
                  ▼
-              PostgreSQL 16 (Docker, puerto 5433) · Supabase en producción
+              PostgreSQL 16 (Docker, puerto 5433)
 ```
 
 El back sigue una organización por módulos: cada módulo tiene su router, su servicio, sus validaciones y su repositorio. Un manejador central traduce los errores de PostgreSQL a códigos HTTP (400, 404, 409) con mensajes genéricos. El front replica las validaciones del back con los mismos datos de prueba, así que ambos lados aceptan y rechazan exactamente lo mismo.
@@ -330,7 +330,7 @@ Los secretos (`E2E_POSTGRES_PASSWORD`, `E2E_ADMIN_PASSWORD`) se guardan en GitHu
 
 ### 5.9 Excepciones documentadas EX-1 a EX-4
 
-La regla de la F7 era agregar pruebas sin modificar las existentes. Cuatro cambios a pruebas existentes se hicieron como excepciones, autorizadas de forma expresa por el estudiante responsable ([ASIGNAR: integrante]) y sin cambiar lo que cada prueba verifica (plan, sección 8.3).
+La regla de la F7 era agregar pruebas sin modificar las existentes. Cuatro cambios a pruebas existentes se hicieron como excepciones, autorizadas por Maycol Celi, y sin cambiar lo que cada prueba verifica (plan, sección 8.3).
 
 *Tabla 12. Excepciones a la regla «no editar pruebas existentes».*
 
@@ -381,7 +381,7 @@ La matriz [`matriz-trazabilidad.md`](matriz-trazabilidad.md) relaciona cada requ
 
 ## 7. Recomendaciones
 
-1. **Pool de conexiones en producción.** `DB_POOL_MAX` queda en 10 por defecto. En producción conviene fijarlo según el límite de conexiones del *pooler* de Supabase para el plan contratado ([PENDIENTE: límite de conexiones del plan de Supabase del proyecto, en el panel de Supabase → Database → Connection pooling]).
+1. **Pool de conexiones en producción.** `DB_POOL_MAX` queda en 10 por defecto. Al desplegar, conviene ajustar `DB_POOL_MAX` al límite de conexiones del servidor de base de datos donde se despliegue, dejando margen para otras conexiones.
 2. **Picos de inicio de sesión.** Mantener `RATE_LIMIT_ENABLED=true` en producción, para que el limitador responda 429 ante una avalancha en lugar de encolarla. A mediano plazo, evaluar `bcrypt` nativo o un *worker* para sacar el hash del event loop, y escalar horizontalmente con varias instancias de Node. No se recomienda bajar el costo de bcrypt sin una decisión explícita del equipo.
 3. **Base local limpia.** Eliminar la membresía sobrante de la base local de desarrollo, o recrear el volumen, para que el entorno local se parezca al del CI y aparezcan antes las dependencias de datos como la de EX-4.
 4. **Lint de `pruebas/`.** Al excluir `pruebas/**` del lint del back, quedaron sin revisar cuatro scripts de JMeter y ZAP. Conviene volver a incluir `pruebas/**/scripts/*.js` en el lint de la raíz.
@@ -397,7 +397,6 @@ La matriz [`matriz-trazabilidad.md`](matriz-trazabilidad.md) relaciona cada requ
 - **pg-mem no reproduce todos los códigos de PostgreSQL.** Por ejemplo, la violación de clave foránea llega sin el código `23503`. Se compensa con un adaptador en las pruebas de integración y con los E2E contra PostgreSQL real.
 - **Archivo de datos versionado.** `pruebas/jmeter/datos/clientes.csv` ocupa unos 990 KB y está versionado en el repositorio.
 - **Sin despliegue del front.** El front se probó en local y en el CI, no en un entorno publicado.
-- **README desactualizado.** El README de la raíz todavía describe el alcance del primer parcial («solo back-end», cobertura ≥ 70 %).
 
 ## Bibliografía
 

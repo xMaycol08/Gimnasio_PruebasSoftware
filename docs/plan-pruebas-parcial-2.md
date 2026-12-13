@@ -16,7 +16,7 @@ Documentos relacionados:
 
 | Dentro del alcance | Fuera del alcance |
 |---|---|
-| API REST actual (Express 4, `src/modules/*`): clientes, membresías, pagos, accesos, reportes y salud | Supabase como objetivo de JMeter o ZAP (solo producción, nunca se ataca) |
+| API REST actual (Express 4, `src/modules/*`): clientes, membresías, pagos, accesos, reportes y salud | Una base remota (como el Supabase del primer parcial) como objetivo de JMeter o ZAP: nunca se ataca |
 | Nuevo módulo **auth** con login JWT para un usuario administrador | Registro público de usuarios, roles múltiples, recuperación de contraseña |
 | Nuevo **front-end Angular 22** conectado a la API (login, CRUD y operaciones de cada módulo, reportes) | App móvil |
 | Pruebas unitarias e integración del back (Jest + Supertest + pg-mem) | Pruebas de usabilidad con usuarios reales |
@@ -294,7 +294,7 @@ El paso 4 «pago duplicado» (CP-PAG-07) quedó en `03-flujo-pagos.spec.ts` (ren
 ## 5. Plan de estrés con JMeter 5.6.3
 
 ### 5.1 Entorno
-- Back con `NODE_ENV=production` contra **PostgreSQL local en Docker** (nunca Supabase). Base reiniciada y con semilla antes de cada perfil.
+- Back con `NODE_ENV=production` contra **PostgreSQL local en Docker** (nunca una base remota). Base reiniciada y con semilla antes de cada perfil.
 - JMeter en la misma máquina (registrar CPU, RAM, versión de Node y de Java en el informe). Heap de JMeter: `set HEAP=-Xms1g -Xmx2g`.
 - El plan se arma en la **GUI** y se ejecuta **siempre por CLI**; los listeners gráficos se desactivan al ejecutar.
 - El rate limit del login (CP-AUTH-09) se configura por variable de entorno (por ejemplo `RATE_LIMIT_LOGIN_MAX`) y se **eleva** en los perfiles de rendimiento; su efecto se prueba aparte.
@@ -369,7 +369,7 @@ El reporte queda en `pruebas/jmeter/reportes/<perfil>/index.html` (Dashboard con
 ### 6.1 Alcance
 - Objetivo: **solo** `http://localhost:3000` (back con PostgreSQL de Docker y datos semilla). El front `http://localhost:4200` se escanea en pasivo (cabeceras del servidor de desarrollo no aplican a producción; se documenta).
 - Entrada: `pruebas/zap/openapi.json` (OpenAPI 3.0 del gimnasio, se escribe en la F6 a partir del inventario de la sección 2, con ejemplos válidos para que ZAP llegue a la lógica y no se quede en 400).
-- Fuera de alcance: Supabase, Docker, red del host.
+- Fuera de alcance: bases remotas, Docker, red del host.
 
 ### 6.2 Procedimiento
 1. **Línea base** (antes de los controles): escaneo pasivo + activo; reporte `pruebas/zap/reportes/zap-antes.html`.
@@ -407,7 +407,7 @@ Dependencias instaladas en la fase 2: `helmet`, `cors`, `express-rate-limit`, `j
 | A01 Broken Access Control | Hoy toda la API es pública | Middleware JWT en `/api/*` (CP-AUTH-05 a 08), guard del front (CP-AUTH-16) |
 | A02 Security Misconfiguration | Sin cabeceras, `X-Powered-By`, CORS por definir | helmet, CORS restringido (CP-SYS-06 a 08) |
 | A03 Software Supply Chain Failures | Dependencias npm del back y del front | `npm audit --omit=dev` sin High/Critical en CI; versiones fijadas en `package-lock.json` |
-| A04 Cryptographic Failures | Contraseña del admin y secreto JWT | bcrypt, `JWT_SECRET` fuerte fuera del repo; TLS en producción (Supabase usa SSL) |
+| A04 Cryptographic Failures | Contraseña del admin y secreto JWT | bcrypt, `JWT_SECRET` fuerte fuera del repo; TLS en producción (`DB_SSL=true` con un servidor remoto) |
 | A05 Injection | SQL en repositorios | Ya usan consultas parametrizadas (`$1`); ZAP SQLi activo debe dar 0 alertas |
 | A06 Insecure Design | Doble entrada concurrente | Índice único parcial de la migración 001 (CP-ACC-13) |
 | A07 Authentication Failures | Fuerza bruta en login, enumeración de usuarios | Rate limit (CP-AUTH-09), mensaje único (CP-AUTH-02/03), expiración (CP-AUTH-07) |
@@ -470,10 +470,10 @@ Numeración única para todo el parcial; las referencias «(Fn)» de este plan, 
 | El rate limit del login choca con JMeter | Medio | Límite configurable por entorno; prueba de 429 aparte |
 | bcrypt domina el tiempo del login bajo carga | Medio | Login una vez por hilo (*Once Only Controller*); hilo aparte para medir el login |
 | Datos de carga duplicados (cédula, email, pago del mismo día) generan 409 y ensucian el % de error | Medio | CSV de cédulas únicas, emails con contador, un cliente nuevo por iteración |
-| Carrera de doble entrada (CP-ACC-13) sin el índice único | Medio | Aplicar `001-integridad.sql` en Docker (fase 2); en Supabase solo con el diagnóstico previo |
+| Carrera de doble entrada (CP-ACC-13) sin el índice único | Medio | Aplicar `001-integridad.sql` en Docker (fase 2); en una base remota, solo con el diagnóstico previo |
 | Cobertura del front < 90 % por plantillas y ramas de error HTTP | Medio | TDD desde el inicio; probar cada rama de error con `HttpTestingController` |
 | Puertos ocupados (3000 lo usan también P2 y Lab4) | Bajo | Cerrar esos proyectos; `PORT` configurable |
-| Ejecutar ZAP o JMeter contra Supabase por error | Alto | `.env` de Docker separado; verificar `GET /health/db` y la URL en el informe antes de cada corrida |
+| Ejecutar ZAP o JMeter contra una base remota por error | Alto | `.env` de Docker separado; verificar `GET /health/db` y la URL en el informe antes de cada corrida |
 | `pg-mem` no reproduce todos los errores de PostgreSQL (por ejemplo `22003`, y la FK al borrar llega **sin** el código `23503`, detectado en la F7) | Bajo | Confirmar CP-SYS-10 contra Docker; en integración, `tests/integracion/baseEnMemoriaConCodigos.js` pone el código real (el E2E contra Docker confirma el 409) |
 | La entrada valida la vigencia con la fecha **UTC** (`extraerFechaYMD` usa `toISOString`), mientras pagos y reportes usan la fecha **local** del servidor (`hoy()`) | Medio | Detectado en la F4 al leer `acceso.servicio.js`: en Ecuador (UTC-5), desde las 19:00 la entrada se evalúa con el día siguiente, así que un cliente cuyo pago vence hoy sería rechazado con 422 esa noche. **Resuelto (F7)**: `extraerFechaYMD` usa la fecha de negocio (`APP_TZ`, por defecto America/Guayaquil) de `src/shared/fechas.js`; CP-ACC-15 con relojes a las 18:59, 19:00 y 23:59 |
 | El reporte de asistencia filtra `[desde, hasta + 1 día)` contra la hora de entrada guardada en **UTC** (`reporte.asistencia.repositorio.js`), mientras «hoy» es la fecha **local** | Medio | Detectado en la F5 al escribir FE-01: en Ecuador, una visita después de las 19:00 no aparece en el reporte que termina hoy y una de ayer después de las 19:00 cuenta como de hoy. **Resuelto (F7)**: cada visita cuenta en su fecha de negocio (la consulta amplía un día y el servicio filtra con `fechaNegocio`); CP-REP-09. La E2E ya consulta la asistencia de hoy (excepción EX-3, sección 8.3) |

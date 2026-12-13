@@ -56,7 +56,7 @@ node -e "console.log(require('crypto').randomBytes(16).toString('hex'))"   # POS
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `gimnasio` / `***` / `gimnasio` | Credenciales del Postgres de Docker |
 | `POSTGRES_PORT` | `5433` | Puerto del host (5433 para no chocar con otro Postgres) |
 | `DATABASE_URL` | `postgresql://gimnasio:***@localhost:5433/gimnasio` | Debe repetir los mismos valores de arriba |
-| `DB_SSL` | `false` | `false` con Docker, `true` con Supabase |
+| `DB_SSL` | `false` | `false` con Docker, `true` con un servidor remoto que exija TLS (como el Supabase del primer parcial) |
 | `JWT_SECRET` | `***` (64 caracteres hex) | Mínimo 32 caracteres; sin él la API no arranca |
 | `JWT_EXPIRES_IN` | `1h` | Duración del token |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | `admin@gimnasio.local` / `***` | Único administrador (contraseña de 8 a 72 caracteres) |
@@ -116,7 +116,7 @@ docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -
 
 ```powershell
 npm run dev                          # contra la base del .env (Docker)
-# o, sin Docker ni Supabase:
+# o, sin Docker:
 npm run start:memoria                # pg-mem en memoria, siembra el admin solo al arrancar
 ```
 
@@ -205,7 +205,7 @@ Resultados de referencia (2026-12-12):
 
 ### 10. Qué mostrar en la exposición de la fase 2
 
-1. **Docker**: `docker compose ps` (healthy) y `\dt` con las 5 tablas. Explicar por qué el puerto es 5433 y por qué Supabase queda solo para producción.
+1. **Docker**: `docker compose ps` (healthy) y `\dt` con las 5 tablas. Explicar por qué el puerto es 5433 y por qué las pruebas usan una base local y no una remota.
 2. **`.env` fuera de Git**: `git check-ignore -v .env` y `.env.example` con valores falsos.
 3. **Semilla**: `npm run seed:admin` dos veces (`creado` y `sin-cambios`) y la tabla con el hash bcrypt.
 4. **Login**: los pasos 1 a 6 de la sección 7 (200, 401 sin token, 200 con token, 401 manipulado, mismo 401 para clave mala y usuario inexistente, 429).
@@ -782,7 +782,7 @@ Reportados, **no** corregidos (el back y el front no se tocaron en esta fase):
 
 ## Fase 6: estrés con JMeter y seguridad con OWASP ZAP
 
-Pruebas de rendimiento (carga, estrés y pico) con **Apache JMeter 5.6.3** y de seguridad (escaneo pasivo y activo autenticado, antes y después) con **OWASP ZAP 2.17.0**, siempre contra el back local (`http://localhost:3000`) sobre el PostgreSQL de Docker, **nunca** contra Supabase. Resultados completos: [`resultados-estres-jmeter.md`](resultados-estres-jmeter.md) y [`resultados-seguridad-zap.md`](resultados-seguridad-zap.md).
+Pruebas de rendimiento (carga, estrés y pico) con **Apache JMeter 5.6.3** y de seguridad (escaneo pasivo y activo autenticado, antes y después) con **OWASP ZAP 2.17.0**, siempre contra el back local (`http://localhost:3000`) sobre el PostgreSQL de Docker, **nunca** contra una base remota. Resultados completos: [`resultados-estres-jmeter.md`](resultados-estres-jmeter.md) y [`resultados-seguridad-zap.md`](resultados-seguridad-zap.md).
 
 ### 1. Qué se agregó
 

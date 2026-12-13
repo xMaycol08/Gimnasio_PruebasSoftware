@@ -27,8 +27,8 @@ El sistema se escogió porque tiene fechas, pagos y estados (activo/vencido), lo
 
 ```
 Navegador → Front Angular 22 (localhost:4200) ── JWT ──→ API Express (localhost:3000) → PostgreSQL 16
-                                                         auth, cliente, membresia,       (Docker en local,
-                                                         pago, acceso, reporte            Supabase en producción)
+                                                         auth, cliente, membresia,       (Docker en local)
+                                                         pago, acceso, reporte
 ```
 
 Cada módulo del back tiene router, servicio, validaciones y repositorio (SQL parametrizado). Un manejador central traduce los errores de PostgreSQL a 400, 404 o 409.
@@ -39,7 +39,7 @@ Cada módulo del back tiene router, servicio, validaciones y repositorio (SQL pa
 |---|---|
 | API | Node.js 24 (mínimo 20) con Express 4.22 |
 | Front-end | Angular 22.3 (TypeScript 6.0) |
-| Base de datos | PostgreSQL 16 en Docker (local) y en Supabase (producción) |
+| Base de datos | PostgreSQL 16 (Docker en local y en el CI) |
 | Pruebas del back | Jest 30 + Supertest 7 + pg-mem 3 |
 | Pruebas del front | Vitest 5 |
 | E2E | Playwright 1.66 (Chromium y Firefox) |
@@ -71,7 +71,7 @@ cd frontend
 npm start                            # front en http://localhost:4200
 ```
 
-El `.env` con valores reales **no se sube a Git**. Sin Docker ni Supabase, `npm run start:memoria` levanta la API sobre pg-mem.
+El `.env` con valores reales **no se sube a Git**. Sin Docker, `npm run start:memoria` levanta la API sobre pg-mem.
 
 ## Cómo correr cada tipo de prueba
 
@@ -105,7 +105,7 @@ JMeter y ZAP se ejecutan contra el back local con el rate limit apagado; los req
 **Motor: PostgreSQL.** El modelo es relacional (claves foráneas, restricciones `CHECK` y `UNIQUE`) y las restricciones del esquema sirven para probar errores de integridad.
 
 - Esquema: [`database/schema.sql`](database/schema.sql); migraciones en [`database/migraciones/`](database/migraciones/) (integridad y tabla `usuario`). Docker las carga solas la primera vez.
-- [`database/seguridad-rls.sql`](database/seguridad-rls.sql) activa RLS en Supabase.
+- [`database/seguridad-rls.sql`](database/seguridad-rls.sql) activa RLS; se usó con la base en Supabase del primer parcial.
 - Diagramas en [`docs/modelado/`](docs/modelado/).
 - Jest no necesita base de datos: usa stubs y pg-mem.
 
