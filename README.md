@@ -87,6 +87,8 @@ El `.env` con la cadena de conexión real **no se sube a Git**: Maycol lo compar
 | [`docs/guias/`](docs/guias/) | Inicio rápido, plantilla de módulo, Postman y SonarQube |
 | [`docs/tareas/`](docs/tareas/) | Guía detallada por integrante: endpoints, reglas, pruebas y checklist |
 | [`docs/tareas/fase-2.md`](docs/tareas/fase-2.md) | Integración entre módulos, reportes y uso de la base de datos |
+| [`docs/informe-parcial-2.md`](docs/informe-parcial-2.md) | Informe del segundo parcial (pruebas, cobertura, JMeter, ZAP, SonarQube y CI) |
+| [`docs/guia-exposicion.md`](docs/guia-exposicion.md) | Guion de la exposición del segundo parcial |
 
 ## Flujo de trabajo
 

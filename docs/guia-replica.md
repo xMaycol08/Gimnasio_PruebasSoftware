@@ -6,7 +6,7 @@ Paso a paso para repetir, verificar y exponer el trabajo del segundo parcial en 
 
 Fases (numeración de la hoja de ruta del plan, sección 7): [F2 (back)](#fase-2-back-end-con-jwt-seguridad-y-postgresql-en-docker) · [F3 (front: clientes y membresías)](#fase-3-front-end-angular-con-vitest-tdd) · [F4 (front: pagos, accesos y reportes)](#fase-4-front-end-pagos-accesos-y-reportes) · [F5 (E2E con Playwright)](#fase-5-pruebas-e2e-con-playwright-chromium-y-firefox) · [F6 (JMeter y OWASP ZAP)](#fase-6-estrés-con-jmeter-y-seguridad-con-owasp-zap) · [F7 (bug de hora, cobertura, SonarQube y CI)](#fase-7-bug-de-hora-cobertura-9090-sonarqube-y-ci) · [F8](#fase-8-informe-final)
 
-Documentos relacionados: [`plan-pruebas-parcial-2.md`](plan-pruebas-parcial-2.md) · [`matriz-trazabilidad.md`](matriz-trazabilidad.md) · [`estrategia-tdd-front.md`](estrategia-tdd-front.md)
+Documentos relacionados: [`plan-pruebas-parcial-2.md`](plan-pruebas-parcial-2.md) · [`matriz-trazabilidad.md`](matriz-trazabilidad.md) · [`estrategia-tdd-front.md`](estrategia-tdd-front.md) · [`informe-parcial-2.md`](informe-parcial-2.md) · [`guia-exposicion.md`](guia-exposicion.md)
 
 ---
 
@@ -1196,4 +1196,5 @@ Pestañas útiles: *Overall Code* (todo el proyecto) frente a *New Code* (lo que
 
 ## Fase 8: informe final
 
-_Pendiente._ Informe con las evidencias de todas las fases y README actualizado.
+- Informe del parcial con las evidencias de las fases F0 a F7: [`informe-parcial-2.md`](informe-parcial-2.md) (capturas en [`img/`](img/)).
+- Guion de la exposición, demo en vivo, plan B, preguntas probables y checklist: [`guia-exposicion.md`](guia-exposicion.md).
