@@ -1,0 +1,35 @@
+# PostgreSQL local para desarrollo, E2E, JMeter y ZAP (parcial 2). Supabase queda solo para producción.
+# Las credenciales salen del archivo .env (ver .env.example); aquí no hay valores reales.
+#   docker compose up -d        crea y arranca la base (la primera vez carga el esquema)
+#   docker compose down         la detiene (los datos quedan en el volumen)
+#   docker compose down -v      la borra por completo (la próxima vez vuelve a cargar el esquema)
+name: gimnasio
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: gimnasio_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Define POSTGRES_USER en .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Define POSTGRES_DB en .env}
+      TZ: UTC
+    ports:
+      # 5433 en el host para no chocar con otro Postgres local (por ejemplo el de SonarQube).
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - gimnasio_pgdata:/var/lib/postgresql/data
+      # Solo se ejecutan al crear el volumen, en orden alfabético.
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/migraciones/001-integridad.sql:/docker-entrypoint-initdb.d/02-integridad.sql:ro
+      - ./database/migraciones/002-usuario-admin.sql:/docker-entrypoint-initdb.d/03-usuario-admin.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  gimnasio_pgdata:

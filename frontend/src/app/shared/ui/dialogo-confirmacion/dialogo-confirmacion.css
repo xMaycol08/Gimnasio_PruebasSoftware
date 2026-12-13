@@ -1,0 +1,25 @@
+.fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(15 23 42 / 45%);
+}
+
+.dialogo {
+  display: grid;
+  gap: 0.75rem;
+  width: min(440px, 100%);
+  box-shadow: var(--sombra-alta);
+}
+
+.dialogo h2 {
+  font-size: 1.15rem;
+}
+
+.dialogo p {
+  margin: 0 0 0.5rem;
+  color: var(--color-texto-suave);
+}

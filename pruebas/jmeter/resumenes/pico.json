@@ -1,0 +1,414 @@
+{
+  "perfil": "pico",
+  "nombre": "pico",
+  "fecha": "2026-12-12T21:50:18.475Z",
+  "entorno": {
+    "so": "Windows_NT 10.0.26300",
+    "cpu": "AMD Ryzen 5 7535HS with Radeon Graphics (12 hilos lógicos)",
+    "ramGb": 15.3,
+    "node": "v24.22.2",
+    "java": "21.0.9"
+  },
+  "global": {
+    "muestras": 7656,
+    "segundos": 241.4,
+    "throughput": 31.71,
+    "media": 2381,
+    "mediana": 5,
+    "p90": 12791,
+    "p95": 19780,
+    "p99": 30003,
+    "min": 1,
+    "max": 30017,
+    "errores": 1143,
+    "errorPct": 14.93,
+    "hilosMax": 300,
+    "http5xx": 0,
+    "sinRespuesta": 284,
+    "lentas": 1143
+  },
+  "porEtiqueta": [
+    {
+      "etiqueta": "[pico] CP-CLI-05 POST /api/clientes",
+      "tipo": "escritura",
+      "muestras": 72,
+      "segundos": 70.8,
+      "throughput": 1.02,
+      "media": 24899.6,
+      "mediana": 29208,
+      "p90": 30015,
+      "p95": 30016,
+      "p99": 30016,
+      "min": 7045,
+      "max": 30016,
+      "errores": 72,
+      "errorPct": 100
+    },
+    {
+      "etiqueta": "[pico] CP-AUTH-01 POST /api/auth/login",
+      "tipo": "login",
+      "muestras": 1036,
+      "segundos": 71.4,
+      "throughput": 14.51,
+      "media": 14490.4,
+      "mediana": 13887,
+      "p90": 23926,
+      "p95": 27590,
+      "p99": 30014,
+      "min": 102,
+      "max": 30016,
+      "errores": 1007,
+      "errorPct": 97.2
+    },
+    {
+      "etiqueta": "[setUp] CP-AUTH-01 POST /api/auth/login",
+      "tipo": "control",
+      "muestras": 1,
+      "segundos": 1,
+      "throughput": 1.04,
+      "media": 966,
+      "mediana": 966,
+      "p90": 966,
+      "p95": 966,
+      "p99": 966,
+      "min": 966,
+      "max": 966,
+      "errores": 0,
+      "errorPct": 0
+    },
+    {
+      "etiqueta": "CP-CLI-05 POST /api/clientes",
+      "tipo": "escritura",
+      "muestras": 990,
+      "segundos": 239.5,
+      "throughput": 4.13,
+      "media": 1056.3,
+      "mediana": 6,
+      "p90": 8,
+      "p95": 26,
+      "p99": 30006,
+      "min": 4,
+      "max": 30017,
+      "errores": 48,
+      "errorPct": 4.85
+    },
+    {
+      "etiqueta": "[setUp] CP-PAG-01 POST /api/pagos",
+      "tipo": "control",
+      "muestras": 1,
+      "segundos": 0,
+      "throughput": 100,
+      "media": 10,
+      "mediana": 10,
+      "p90": 10,
+      "p95": 10,
+      "p99": 10,
+      "min": 10,
+      "max": 10,
+      "errores": 0,
+      "errorPct": 0
+    },
+    {
+      "etiqueta": "CP-PAG-01 POST /api/pagos",
+      "tipo": "escritura",
+      "muestras": 935,
+      "segundos": 238.4,
+      "throughput": 3.92,
+      "media": 124.6,
+      "mediana": 6,
+      "p90": 8,
+      "p95": 10,
+      "p99": 14,
+      "min": 4,
+      "max": 30016,
+      "errores": 4,
+      "errorPct": 0.43
+    },
+    {
+      "etiqueta": "[setUp] CP-CLI-05 POST /api/clientes (cliente fijo)",
+      "tipo": "control",
+      "muestras": 1,
+      "segundos": 0,
+      "throughput": 111.11,
+      "media": 9,
+      "mediana": 9,
+      "p90": 9,
+      "p95": 9,
+      "p99": 9,
+      "min": 9,
+      "max": 9,
+      "errores": 0,
+      "errorPct": 0
+    },
+    {
+      "etiqueta": "CP-ACC-01 POST /api/accesos/entrada",
+      "tipo": "escritura",
+      "muestras": 924,
+      "segundos": 237.4,
+      "throughput": 3.89,
+      "media": 124.8,
+      "mediana": 6,
+      "p90": 8,
+      "p95": 9,
+      "p99": 18,
+      "min": 4,
+      "max": 30015,
+      "errores": 5,
+      "errorPct": 0.54
+    },
+    {
+      "etiqueta": "[setUp] CP-MEM-01 POST /api/membresias (membresía base)",
+      "tipo": "control",
+      "muestras": 1,
+      "segundos": 0,
+      "throughput": 125,
+      "media": 8,
+      "mediana": 8,
+      "p90": 8,
+      "p95": 8,
+      "p99": 8,
+      "min": 8,
+      "max": 8,
+      "errores": 0,
+      "errorPct": 0
+    },
+    {
+      "etiqueta": "CP-ACC-02 POST /api/accesos/salida",
+      "tipo": "escritura",
+      "muestras": 911,
+      "segundos": 236.7,
+      "throughput": 3.85,
+      "media": 57.2,
+      "mediana": 6,
+      "p90": 7,
+      "p95": 8,
+      "p99": 12,
+      "min": 4,
+      "max": 30015,
+      "errores": 3,
+      "errorPct": 0.33
+    },
+    {
+      "etiqueta": "CP-PAG-10 GET /api/pagos/vigencia/{id}",
+      "tipo": "lectura",
+      "muestras": 928,
+      "segundos": 238,
+      "throughput": 3.9,
+      "media": 36.3,
+      "mediana": 3,
+      "p90": 4,
+      "p95": 5,
+      "p99": 7,
+      "min": 2,
+      "max": 30015,
+      "errores": 1,
+      "errorPct": 0.11
+    },
+    {
+      "etiqueta": "CP-CLI-02 GET /api/clientes/{id}",
+      "tipo": "lectura",
+      "muestras": 938,
+      "segundos": 238.8,
+      "throughput": 3.93,
+      "media": 3.3,
+      "mediana": 2,
+      "p90": 3,
+      "p95": 4,
+      "p99": 5,
+      "min": 1,
+      "max": 343,
+      "errores": 0,
+      "errorPct": 0
+    },
+    {
+      "etiqueta": "CP-PAG-08 GET /api/pagos?id_cliente={id}",
+      "tipo": "lectura",
+      "muestras": 916,
+      "segundos": 237.1,
+      "throughput": 3.86,
+      "media": 62.2,
+      "mediana": 2,
+      "p90": 3,
+      "p95": 4,
+      "p99": 5,
+      "min": 1,
+      "max": 18186,
+      "errores": 3,
+      "errorPct": 0.33
+    },
+    {
+      "etiqueta": "[tearDown] CP-ACC-13 GET /api/accesos?id_cliente= (una sola entrada abierta)",
+      "tipo": "control",
+      "muestras": 1,
+      "segundos": 0,
+      "throughput": 333.33,
+      "media": 3,
+      "mediana": 3,
+      "p90": 3,
+      "p95": 3,
+      "p99": 3,
+      "min": 3,
+      "max": 3,
+      "errores": 0,
+      "errorPct": 0
+    },
+    {
+      "etiqueta": "[tearDown] CP-SYS-02 GET /health/db",
+      "tipo": "control",
+      "muestras": 1,
+      "segundos": 0,
+      "throughput": 333.33,
+      "media": 3,
+      "mediana": 3,
+      "p90": 3,
+      "p95": 3,
+      "p99": 3,
+      "min": 3,
+      "max": 3,
+      "errores": 0,
+      "errorPct": 0
+    }
+  ],
+  "fallos": [
+    {
+      "motivo": "[pico] CP-AUTH-01 POST /api/auth/login — Lenta (> umbral) con HTTP 200",
+      "cantidad": 795
+    },
+    {
+      "motivo": "[pico] CP-AUTH-01 POST /api/auth/login — Lenta (> umbral) con HTTP Non HTTP response code: java.net.SocketException",
+      "cantidad": 185
+    },
+    {
+      "motivo": "[pico] CP-CLI-05 POST /api/clientes — Lenta (> umbral) con HTTP Non HTTP response code: java.net.SocketTimeoutException",
+      "cantidad": 36
+    },
+    {
+      "motivo": "[pico] CP-CLI-05 POST /api/clientes — Lenta (> umbral) con HTTP 201",
+      "cantidad": 29
+    },
+    {
+      "motivo": "[pico] CP-AUTH-01 POST /api/auth/login — Lenta (> umbral) con HTTP Non HTTP response code: java.net.SocketTimeoutException",
+      "cantidad": 27
+    },
+    {
+      "motivo": "CP-CLI-05 POST /api/clientes — Lenta (> umbral) con HTTP 201",
+      "cantidad": 26
+    },
+    {
+      "motivo": "CP-CLI-05 POST /api/clientes — Lenta (> umbral) con HTTP Non HTTP response code: java.net.SocketTimeoutException",
+      "cantidad": 20
+    },
+    {
+      "motivo": "[pico] CP-CLI-05 POST /api/clientes — Lenta (> umbral) con HTTP Non HTTP response code: java.net.SocketException",
+      "cantidad": 7
+    },
+    {
+      "motivo": "CP-PAG-08 GET /api/pagos?id_cliente={id} — Lenta (> umbral) con HTTP 200",
+      "cantidad": 3
+    },
+    {
+      "motivo": "CP-ACC-01 POST /api/accesos/entrada — Lenta (> umbral) con HTTP Non HTTP response code: java.net.SocketTimeoutException",
+      "cantidad": 3
+    },
+    {
+      "motivo": "CP-ACC-01 POST /api/accesos/entrada — Lenta (> umbral) con HTTP 201",
+      "cantidad": 2
+    },
+    {
+      "motivo": "CP-ACC-02 POST /api/accesos/salida — Lenta (> umbral) con HTTP 200",
+      "cantidad": 2
+    },
+    {
+      "motivo": "CP-PAG-01 POST /api/pagos — Lenta (> umbral) con HTTP 201",
+      "cantidad": 2
+    },
+    {
+      "motivo": "CP-CLI-05 POST /api/clientes — Lenta (> umbral) con HTTP Non HTTP response code: java.net.SocketException",
+      "cantidad": 2
+    },
+    {
+      "motivo": "CP-PAG-01 POST /api/pagos — Lenta (> umbral) con HTTP Non HTTP response code: java.net.SocketTimeoutException",
+      "cantidad": 2
+    }
+  ],
+  "tramos": [
+    {
+      "tramo": "base",
+      "muestras": 2187,
+      "segundos": 59.9,
+      "throughput": 36.49,
+      "media": 5.2,
+      "mediana": 5,
+      "p90": 7,
+      "p95": 8,
+      "p99": 10,
+      "min": 1,
+      "max": 966,
+      "errores": 0,
+      "errorPct": 0
+    },
+    {
+      "tramo": "pico",
+      "muestras": 1242,
+      "segundos": 72.9,
+      "throughput": 17.03,
+      "media": 14640.7,
+      "mediana": 13888,
+      "p90": 27604,
+      "p95": 30008,
+      "p99": 30015,
+      "min": 2,
+      "max": 30017,
+      "errores": 1141,
+      "errorPct": 91.87
+    },
+    {
+      "tramo": "recuperacion",
+      "muestras": 4227,
+      "segundos": 115.8,
+      "throughput": 36.5,
+      "media": 8,
+      "mediana": 5,
+      "p90": 7,
+      "p95": 8,
+      "p99": 11,
+      "min": 1,
+      "max": 7317,
+      "errores": 2,
+      "errorPct": 0.05
+    },
+    {
+      "tramo": "recuperacionFinal",
+      "muestras": 2349,
+      "segundos": 59.7,
+      "throughput": 39.34,
+      "media": 4.6,
+      "mediana": 5,
+      "p90": 7,
+      "p95": 8,
+      "p99": 10,
+      "min": 1,
+      "max": 31,
+      "errores": 0,
+      "errorPct": 0
+    }
+  ],
+  "criterios": [
+    {
+      "criterio": "Error durante el pico <= 5 %",
+      "valor": "91.87 %",
+      "ok": false
+    },
+    {
+      "criterio": "p95 en los últimos 60 s de recuperación <= p95 de carga + 20 %",
+      "valor": "8 ms (carga: 412 ms, límite 494 ms)",
+      "ok": true
+    },
+    {
+      "criterio": "La base responde al terminar (tearDown /health/db)",
+      "valor": "",
+      "ok": true
+    }
+  ],
+  "aprobado": false
+}

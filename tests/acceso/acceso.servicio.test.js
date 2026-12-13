@@ -113,6 +113,32 @@ describe('acceso.servicio (reglas de negocio y transiciones)', () => {
       });
     });
 
+    // Fase 6 (CP-ACC-13, JMeter): con 20 entradas simultáneas del mismo cliente, varias pasaban la
+    // verificación de buscarAbiertoPorCliente a la vez; el índice único parcial
+    // ux_acceso_un_abierto_por_cliente rechazaba el INSERT con 23505 y la API respondía 500.
+    test('carrera: si el INSERT choca con el índice único de entrada abierta (23505) lanza ErrorConflicto (409)', async () => {
+      repositorioMock.buscarAbiertoPorCliente.mockResolvedValueOnce(null);
+      const violacionUnica = Object.assign(new Error('duplicate key value violates unique constraint'), {
+        code: '23505',
+        constraint: 'ux_acceso_un_abierto_por_cliente',
+      });
+      repositorioMock.crearEntrada.mockRejectedValueOnce(violacionUnica);
+
+      await expect(servicio.registrarEntrada(1)).rejects.toMatchObject({
+        name: 'ErrorConflicto',
+        estado: 409,
+        message: 'El cliente ya tiene una entrada abierta',
+      });
+    });
+
+    test('carrera: otros errores de la base al crear la entrada se propagan sin cambios', async () => {
+      repositorioMock.buscarAbiertoPorCliente.mockResolvedValueOnce(null);
+      const errorConexion = Object.assign(new Error('Connection terminated'), { code: '57P01' });
+      repositorioMock.crearEntrada.mockRejectedValueOnce(errorConexion);
+
+      await expect(servicio.registrarEntrada(1)).rejects.toBe(errorConexion);
+    });
+
     test('intento inválido: salir dos veces consecutivas lanza ErrorConflicto (409) en la segunda salida', async () => {
       const fechaEntrada = '2026-03-01T10:00:00.000Z';
       const fechaSalida = '2026-03-01T11:00:00.000Z';

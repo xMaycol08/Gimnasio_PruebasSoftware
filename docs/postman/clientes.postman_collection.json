@@ -290,5 +290,49 @@
       "value": "",
       "type": "string"
     }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Parcial 2: obtiene un JWT del admin si no hay uno vigente.",
+          "// adminEmail y adminPassword vienen del entorno (en Postman: valor actual; en newman: --env-var).",
+          "const tokenActual = pm.environment.get('token');",
+          "const expira = Number(pm.environment.get('tokenExpira') || 0);",
+          "if (!tokenActual || Date.now() >= expira - 60000) {",
+          "  const email = pm.environment.get('adminEmail');",
+          "  const password = pm.environment.get('adminPassword');",
+          "  if (!email || !password) {",
+          "    throw new Error('Define adminEmail y adminPassword en el entorno de Postman');",
+          "  }",
+          "  pm.sendRequest({",
+          "    url: pm.environment.get('baseUrl') + '/api/auth/login',",
+          "    method: 'POST',",
+          "    header: { 'Content-Type': 'application/json' },",
+          "    body: { mode: 'raw', raw: JSON.stringify({ email, password }) },",
+          "  }, (err, res) => {",
+          "    if (err || res.code !== 200) {",
+          "      throw new Error('No se pudo iniciar sesión (' + (err || res.code) + ')');",
+          "    }",
+          "    const datos = res.json();",
+          "    pm.environment.set('token', datos.token);",
+          "    pm.environment.set('tokenExpira', String(Date.now() + datos.expiresIn * 1000));",
+          "  });",
+          "}"
+        ]
+      }
+    }
   ]
 }

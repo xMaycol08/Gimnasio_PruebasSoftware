@@ -11,6 +11,10 @@ const {
 } = require('./acceso.validaciones');
 const { calcularPermanenciaMinutos } = require('./acceso.permanencia');
 
+const MENSAJE_ENTRADA_ABIERTA = 'El cliente ya tiene una entrada abierta';
+// Código de PostgreSQL para una violación de restricción UNIQUE.
+const VIOLACION_UNICA = '23505';
+
 const crearServicio = ({
   repositorio = require('./acceso.repositorio'),
   obtenerClientes = () => require('../cliente'),
@@ -37,13 +41,23 @@ const crearServicio = ({
     // ahora se consulta buscarAbiertoPorCliente y se responde 409.
     const accesoAbierto = await repositorio.buscarAbiertoPorCliente(idCliente);
     if (accesoAbierto) {
-      throw new ErrorConflicto('El cliente ya tiene una entrada abierta');
+      throw new ErrorConflicto(MENSAJE_ENTRADA_ABIERTA);
     }
 
-    return repositorio.crearEntrada({
-      id_cliente: idCliente,
-      fecha_hora_entrada: fechaHora,
-    });
+    try {
+      return await repositorio.crearEntrada({
+        id_cliente: idCliente,
+        fecha_hora_entrada: fechaHora,
+      });
+    } catch (error) {
+      // Fase 6 (CP-ACC-13, JMeter): dos entradas simultáneas pueden pasar la verificación de
+      // arriba a la vez; el índice único parcial ux_acceso_un_abierto_por_cliente rechaza la
+      // segunda (23505). Antes llegaba al manejador como 500; es el mismo conflicto: 409.
+      if (error.code === VIOLACION_UNICA) {
+        throw new ErrorConflicto(MENSAJE_ENTRADA_ABIERTA);
+      }
+      throw error;
+    }
   },
 
   async registrarSalida(idClienteRaw, fechaHoraRaw) {

@@ -1,0 +1,110 @@
+<section class="pagina" aria-labelledby="titulo-formulario">
+  <header class="pagina-cabecera">
+    <div>
+      <h1 id="titulo-formulario" class="pagina-titulo" data-testid="titulo-formulario">
+        {{ edicion() ? 'Editar cliente' : 'Nuevo cliente' }}
+      </h1>
+      <p class="pagina-subtitulo">Los campos marcados como opcionales pueden quedar vacíos.</p>
+    </div>
+  </header>
+
+  <div class="tarjeta">
+    @if (cargando()) {
+      <output class="estado" data-testid="estado-cargando">
+        <span class="indicador" aria-hidden="true"></span>
+        <p>Cargando cliente…</p>
+      </output>
+    } @else if (errorCarga(); as mensaje) {
+      <div class="estado">
+        <p class="aviso aviso-error" role="alert" data-testid="mensaje-error-carga">{{ mensaje }}</p>
+        <a class="boton boton-secundario" routerLink="/clientes">Volver a clientes</a>
+      </div>
+    } @else {
+      <form
+        class="formulario"
+        [formGroup]="formulario"
+        (ngSubmit)="guardar()"
+        novalidate
+        data-testid="formulario-cliente"
+      >
+        @if (error(); as mensaje) {
+          <p class="aviso aviso-error" role="alert" data-testid="mensaje-error">{{ mensaje }}</p>
+        }
+
+        <div class="formulario-rejilla">
+          <div class="campo">
+            <label for="cliente-nombre">Nombre completo</label>
+            <input
+              id="cliente-nombre"
+              formControlName="nombre"
+              autocomplete="name"
+              maxlength="100"
+              [attr.aria-invalid]="errorDe('nombre') ? 'true' : null"
+              aria-describedby="cliente-nombre-error"
+              data-testid="campo-nombre"
+            />
+            <p id="cliente-nombre-error" class="campo-error" data-testid="error-nombre">{{ errorDe('nombre') }}</p>
+          </div>
+
+          <div class="campo">
+            <label for="cliente-cedula">Cédula</label>
+            <input
+              id="cliente-cedula"
+              formControlName="cedula"
+              inputmode="numeric"
+              maxlength="10"
+              placeholder="10 dígitos"
+              [attr.aria-invalid]="errorDe('cedula') ? 'true' : null"
+              aria-describedby="cliente-cedula-error"
+              data-testid="campo-cedula"
+            />
+            <p id="cliente-cedula-error" class="campo-error" data-testid="error-cedula">{{ errorDe('cedula') }}</p>
+          </div>
+
+          <div class="campo">
+            <label for="cliente-telefono">Teléfono <span class="opcional">(opcional)</span></label>
+            <input
+              id="cliente-telefono"
+              type="tel"
+              formControlName="telefono"
+              inputmode="numeric"
+              autocomplete="tel"
+              placeholder="7 a 15 dígitos"
+              [attr.aria-invalid]="errorDe('telefono') ? 'true' : null"
+              aria-describedby="cliente-telefono-error"
+              data-testid="campo-telefono"
+            />
+            <p id="cliente-telefono-error" class="campo-error" data-testid="error-telefono">{{ errorDe('telefono') }}</p>
+          </div>
+
+          <div class="campo">
+            <label for="cliente-email">Correo electrónico</label>
+            <input
+              id="cliente-email"
+              type="email"
+              formControlName="email"
+              autocomplete="email"
+              maxlength="120"
+              [attr.aria-invalid]="errorDe('email') ? 'true' : null"
+              aria-describedby="cliente-email-error"
+              data-testid="campo-email"
+            />
+            <p id="cliente-email-error" class="campo-error" data-testid="error-email">{{ errorDe('email') }}</p>
+          </div>
+        </div>
+
+        <div class="acciones">
+          <a class="boton boton-secundario" routerLink="/clientes" data-testid="boton-cancelar">Cancelar</a>
+          <button
+            type="submit"
+            class="boton boton-primario"
+            [disabled]="formulario.invalid || guardando()"
+            data-testid="boton-guardar"
+          >
+            {{ guardando() ? 'Guardando…' : 'Guardar' }}
+          </button>
+        </div>
+      </form>
+    }
+  </div>
+</section>

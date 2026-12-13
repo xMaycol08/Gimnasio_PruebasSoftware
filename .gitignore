@@ -1,6 +1,12 @@
 # Dependencias
 node_modules/
 
+# Front-end Angular (dependencias, compilados, caché y cobertura)
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/coverage/
+
 # Variables de entorno y secretos (NUNCA subir). Se comparten por un medio privado.
 .env
 .env.*
@@ -21,3 +27,31 @@ npm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# E2E con Playwright (fase 5): reportes, resultados, trazas y videos generados
+e2e/playwright-report/
+e2e/test-results/
+e2e/playwright-report-demo/
+e2e/test-results-demo/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# JMeter (fase 6): resultados crudos (.jtl), logs y reportes HTML generados con -e -o.
+# Los resúmenes en Markdown (pruebas/jmeter/resumenes/) sí se versionan.
+pruebas/jmeter/resultados/
+pruebas/jmeter/reportes/
+*.jtl
+jmeter.log
+
+# OWASP ZAP (fase 6): sesión, logs y reportes crudos (pueden contener peticiones con el Bearer).
+pruebas/zap/reportes/
+pruebas/zap/sesion/
+*.session
+*.session.data
+*.session.lobs
+*.session.properties
+*.session.script
+*.session.tmp
+zap.log

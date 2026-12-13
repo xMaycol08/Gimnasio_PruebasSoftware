@@ -1,0 +1,67 @@
+<main class="login">
+  <section class="login-tarjeta tarjeta" aria-labelledby="titulo-login">
+    <header class="login-cabecera">
+      <span class="marca" aria-hidden="true">G</span>
+      <div>
+        <h1 id="titulo-login">Iniciar sesión</h1>
+        <p class="pagina-subtitulo">Panel de administración del gimnasio</p>
+      </div>
+    </header>
+
+    @if (motivo() === 'sesion-expirada') {
+      <output class="aviso aviso-info" data-testid="mensaje-sesion">
+        Tu sesión expiró. Vuelve a iniciar sesión.
+      </output>
+    }
+
+    @if (error(); as mensaje) {
+      <p class="aviso aviso-error" role="alert" data-testid="mensaje-error">{{ mensaje }}</p>
+    }
+
+    <form
+      class="formulario"
+      [formGroup]="formulario"
+      (ngSubmit)="ingresar()"
+      novalidate
+      data-testid="formulario-login"
+    >
+      <div class="campo">
+        <label for="login-email">Correo electrónico</label>
+        <input
+          id="login-email"
+          type="email"
+          formControlName="email"
+          autocomplete="username"
+          placeholder="admin@ejemplo.com"
+          [attr.aria-invalid]="errorDe('email') ? 'true' : null"
+          aria-describedby="login-email-error"
+          data-testid="campo-email"
+        />
+        <p id="login-email-error" class="campo-error" data-testid="error-email">{{ errorDe('email') }}</p>
+      </div>
+
+      <div class="campo">
+        <label for="login-password">Contraseña</label>
+        <input
+          id="login-password"
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+          [attr.aria-invalid]="errorDe('password') ? 'true' : null"
+          aria-describedby="login-password-error"
+          data-testid="campo-password"
+        />
+        <p id="login-password-error" class="campo-error" data-testid="error-password">{{ errorDe('password') }}</p>
+      </div>
+
+      <button
+        type="submit"
+        class="boton boton-primario boton-bloque"
+        [disabled]="formulario.invalid || enviando()"
+        data-testid="boton-ingresar"
+      >
+        {{ enviando() ? 'Ingresando…' : 'Ingresar' }}
+      </button>
+    </form>
+  </section>
+</main>

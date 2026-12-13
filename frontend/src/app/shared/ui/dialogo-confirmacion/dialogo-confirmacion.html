@@ -1,0 +1,31 @@
+<div class="fondo">
+  <div
+    class="dialogo tarjeta"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="dialogo-titulo"
+    aria-describedby="dialogo-mensaje"
+    (keydown.escape)="cancelar.emit()"
+    data-testid="dialogo-confirmacion"
+  >
+    <h2 id="dialogo-titulo" data-testid="dialogo-titulo">{{ titulo() }}</h2>
+    <p id="dialogo-mensaje" data-testid="dialogo-mensaje">{{ mensaje() }}</p>
+    <div class="acciones">
+      <button
+        #cancelarRef
+        type="button"
+        class="boton boton-secundario"
+        [disabled]="ocupado()"
+        (click)="cancelar.emit()"
+        data-testid="boton-cancelar"
+      >Cancelar</button>
+      <button
+        type="button"
+        class="boton boton-peligro"
+        [disabled]="ocupado()"
+        (click)="confirmar.emit()"
+        data-testid="boton-confirmar"
+      >{{ ocupado() ? textoOcupado() : textoConfirmar() }}</button>
+    </div>
+  </div>
+</div>

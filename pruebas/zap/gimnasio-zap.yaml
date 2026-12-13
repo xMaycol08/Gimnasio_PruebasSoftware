@@ -1,0 +1,99 @@
+# Plan de OWASP ZAP 2.17.0 (Automation Framework) para la API del gimnasio (fase 6).
+# Sin secretos: el JWT NO está en este archivo. ZAP lo añade a cada petición con su mecanismo
+# nativo de variables de entorno (ZAP_AUTH_HEADER, ZAP_AUTH_HEADER_VALUE, ZAP_AUTH_HEADER_SITE),
+# que scripts/ejecutar-zap.ps1 define con el token de un login real justo antes de lanzar ZAP.
+# Nota: ZAP 2.17 NO expande ${VARIABLE} dentro de reglas del Replacer ni de cabeceras del
+# requestor (se envía el texto literal); por eso no se usa el Replacer para el token.
+#
+# Variables de entorno que usa el plan (las define ejecutar-zap.ps1):
+#   ZAP_AUTH_HEADER=Authorization, ZAP_AUTH_HEADER_SITE=localhost (solo nombre de host, sin puerto)
+#   ZAP_AUTH_HEADER_VALUE=Bearer <JWT>  (no se imprime ni se guarda)
+#   ZAP_DIR       ruta absoluta de pruebas/zap
+#   ZAP_REPORTES  ruta absoluta de la carpeta de reportes (fuera de git)
+#   ZAP_FASE      antes | despues (nombre de los reportes)
+#
+# Ejecución manual equivalente (desde la raíz, con las variables ya definidas):
+#   & "C:\Program Files\ZAP\Zed Attack Proxy\zap.bat" -cmd -silent -port 8090 -dir <home temporal> -autorun pruebas\zap\gimnasio-zap.yaml
+env:
+  contexts:
+    - name: Gimnasio
+      urls:
+        - http://localhost:3000
+      includePaths:
+        - http://localhost:3000.*
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  # 1. Comprobar que el escaneo va AUTENTICADO: con la cabecera de ZAP_AUTH_HEADER_VALUE,
+  #    GET /api/clientes debe responder 200 (si responde 401 el plan termina con aviso, código 2).
+  - type: requestor
+    name: Comprobar autenticación
+    requests:
+      - url: http://localhost:3000/api/clientes
+        method: GET
+        responseCode: 200
+
+  # 2. Importar el contrato: ZAP envía una petición por operación con los ejemplos.
+  - type: openapi
+    name: Importar openapi.json
+    parameters:
+      apiFile: ${ZAP_DIR}/openapi.json
+      targetUrl: http://localhost:3000
+      context: Gimnasio
+
+  # 3. Spider tradicional (la API no tiene HTML; busca rutas olvidadas como /robots.txt).
+  - type: spider
+    name: Spider
+    parameters:
+      context: Gimnasio
+      url: http://localhost:3000
+      maxDuration: 1
+
+  # 4. Esperar a que el escaneo pasivo revise todo lo importado.
+  - type: passiveScan-wait
+    name: Pasivo (después de importar)
+    parameters:
+      maxDuration: 5
+
+  # 5. Escaneo ACTIVO sobre el contexto (inyección SQL, XSS, path traversal, SSRF, etc.).
+  - type: activeScan
+    name: Escaneo activo
+    parameters:
+      context: Gimnasio
+      maxRuleDurationInMins: 1
+      maxScanDurationInMins: 7
+      threadPerHost: 4
+    policyDefinition:
+      defaultStrength: medium
+      defaultThreshold: medium
+
+  - type: passiveScan-wait
+    name: Pasivo (después del activo)
+    parameters:
+      maxDuration: 5
+
+  # 6. Reportes HTML, JSON y Markdown (quedan fuera de git: pruebas/zap/reportes/).
+  - type: report
+    name: Reporte HTML
+    parameters:
+      template: traditional-html
+      reportDir: ${ZAP_REPORTES}
+      reportFile: zap-${ZAP_FASE}.html
+      reportTitle: Gimnasio - OWASP ZAP (${ZAP_FASE})
+      reportDescription: Escaneo pasivo y activo autenticado de http://localhost:3000 importando pruebas/zap/openapi.json
+  - type: report
+    name: Reporte JSON
+    parameters:
+      template: traditional-json
+      reportDir: ${ZAP_REPORTES}
+      reportFile: zap-${ZAP_FASE}.json
+  - type: report
+    name: Reporte Markdown
+    parameters:
+      template: traditional-md
+      reportDir: ${ZAP_REPORTES}
+      reportFile: zap-${ZAP_FASE}.md
+      reportTitle: Gimnasio - OWASP ZAP (${ZAP_FASE})

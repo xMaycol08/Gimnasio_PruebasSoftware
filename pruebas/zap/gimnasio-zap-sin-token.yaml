@@ -1,0 +1,144 @@
+# Plan de OWASP ZAP 2.17.0 SIN token (fase 6, CP-AUTH-05 y OWASP API9 inventario).
+# Llama a cada operación de openapi.json SIN la cabecera Authorization y exige:
+#   - 401 en todo /api/* (incluido el login con una contraseña falsa)
+#   - 200 en /health y /health/db (públicos a propósito)
+# Si alguna ruta responde otro código, el requestor emite un aviso y, con failOnWarning, el plan
+# termina con error: sería una ruta olvidada sin proteger. Después corre el escaneo pasivo.
+# No usa secretos. Variables: ZAP_REPORTES y ZAP_FASE (las define scripts/ejecutar-zap.ps1).
+env:
+  contexts:
+    - name: Gimnasio sin token
+      urls:
+        - http://localhost:3000
+      includePaths:
+        - http://localhost:3000.*
+  parameters:
+    failOnError: true
+    failOnWarning: true
+    progressToStdout: true
+
+jobs:
+  - type: replacer
+    name: Sin reglas (ninguna cabecera Authorization)
+    parameters:
+      deleteAllRules: true
+    rules: []
+
+  - type: requestor
+    name: Cada operación sin token
+    requests:
+      - url: http://localhost:3000/health
+        method: GET
+        responseCode: 200
+      - url: http://localhost:3000/health/db
+        method: GET
+        responseCode: 200
+      - url: http://localhost:3000/api/auth/login
+        method: POST
+        headers:
+          - "Content-Type: application/json"
+        data: '{"email":"admin@gimnasio.local","password":"ClaveDeEjemplo123"}'
+        responseCode: 401
+      - url: http://localhost:3000/api/clientes
+        method: GET
+        responseCode: 401
+      - url: http://localhost:3000/api/clientes
+        method: POST
+        headers:
+          - "Content-Type: application/json"
+        data: '{"nombre":"Maycol Celi","cedula":"1710034065","telefono":"0991234567","email":"zap.maycol.celi@ejemplo.com"}'
+        responseCode: 401
+      - url: http://localhost:3000/api/clientes/1
+        method: GET
+        responseCode: 401
+      - url: http://localhost:3000/api/clientes/1
+        method: PUT
+        headers:
+          - "Content-Type: application/json"
+        data: '{"nombre":"Rubén Bustos","cedula":"0102030405","telefono":"0987654321","email":"zap.ruben.bustos@ejemplo.com"}'
+        responseCode: 401
+      - url: http://localhost:3000/api/clientes/1
+        method: DELETE
+        responseCode: 401
+      - url: http://localhost:3000/api/membresias
+        method: GET
+        responseCode: 401
+      - url: http://localhost:3000/api/membresias
+        method: POST
+        headers:
+          - "Content-Type: application/json"
+        data: '{"nombre":"zap trimestral","precio":75,"duracion_dias":90}'
+        responseCode: 401
+      - url: http://localhost:3000/api/membresias/1
+        method: GET
+        responseCode: 401
+      - url: http://localhost:3000/api/membresias/1
+        method: PUT
+        headers:
+          - "Content-Type: application/json"
+        data: '{"nombre":"zap anual","precio":250,"duracion_dias":365}'
+        responseCode: 401
+      - url: http://localhost:3000/api/membresias/1
+        method: DELETE
+        responseCode: 401
+      - url: http://localhost:3000/api/pagos
+        method: GET
+        responseCode: 401
+      - url: http://localhost:3000/api/pagos
+        method: POST
+        headers:
+          - "Content-Type: application/json"
+        data: '{"id_cliente":1,"id_membresia":1,"fecha_pago":"2026-12-12","monto":25}'
+        responseCode: 401
+      - url: http://localhost:3000/api/pagos/vigencia/1
+        method: GET
+        responseCode: 401
+      - url: http://localhost:3000/api/pagos/1
+        method: GET
+        responseCode: 401
+      - url: http://localhost:3000/api/pagos/1/estado
+        method: PATCH
+        headers:
+          - "Content-Type: application/json"
+        data: '{"estado":"ANULADO"}'
+        responseCode: 401
+      - url: http://localhost:3000/api/accesos/entrada
+        method: POST
+        headers:
+          - "Content-Type: application/json"
+        data: '{"id_cliente":1}'
+        responseCode: 401
+      - url: http://localhost:3000/api/accesos/salida
+        method: POST
+        headers:
+          - "Content-Type: application/json"
+        data: '{"id_cliente":1}'
+        responseCode: 401
+      - url: http://localhost:3000/api/accesos/dentro
+        method: GET
+        responseCode: 401
+      - url: http://localhost:3000/api/accesos
+        method: GET
+        responseCode: 401
+      - url: http://localhost:3000/api/reportes/vencimientos/por-vencer
+        method: GET
+        responseCode: 401
+      - url: http://localhost:3000/api/reportes/vencimientos/morosos
+        method: GET
+        responseCode: 401
+      - url: http://localhost:3000/api/reportes/asistencia
+        method: GET
+        responseCode: 401
+
+  - type: passiveScan-wait
+    name: Pasivo
+    parameters:
+      maxDuration: 2
+
+  - type: report
+    name: Reporte Markdown sin token
+    parameters:
+      template: traditional-md
+      reportDir: ${ZAP_REPORTES}
+      reportFile: zap-sin-token-${ZAP_FASE}.md
+      reportTitle: Gimnasio - OWASP ZAP sin token (${ZAP_FASE})

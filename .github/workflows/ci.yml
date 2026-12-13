@@ -1,29 +1,207 @@
+# CI del segundo parcial (fase 7). Tres jobs separados:
+#   back  → npm ci, ESLint, Jest con cobertura (umbral 90 % en jest.config.js)
+#   front → npm ci en frontend, ng lint, Vitest con cobertura (umbral 90 % en angular.json), ng build
+#   e2e   → PostgreSQL como service container, esquema + migraciones, semilla del admin, API y front,
+#           Playwright en Chromium y Firefox; el reporte se sube siempre como artefacto.
+#
+# JMeter (carga, estrés y pico) y OWASP ZAP (escaneo activo) NO corren aquí: duran de 5 a 20 minutos
+# por perfil, necesitan una máquina con recursos estables para que los números signifiquen algo y
+# atacan la API a propósito. Se ejecutan a demanda con pruebas/jmeter/scripts/ejecutar-perfil.ps1 y
+# pruebas/zap/scripts/ejecutar-zap.ps1 (ver docs/resultados-estres-jmeter.md y
+# docs/resultados-seguridad-zap.md).
+#
+# Secretos del repositorio (Settings → Secrets and variables → Actions), sin valores en este archivo:
+#   E2E_POSTGRES_PASSWORD  contraseña de la base efímera del job e2e (solo letras y números)
+#   E2E_ADMIN_PASSWORD     contraseña del administrador semilla (8 a 72 caracteres)
+# JWT_SECRET se genera al azar en cada ejecución. ADMIN_EMAIL puede definirse como variable
+# (vars.E2E_ADMIN_EMAIL); si no existe se usa admin@gimnasio.local.
+
 name: CI
 
 on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, feat/parcial-2]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '24'
 
 jobs:
-  calidad:
+  back:
+    name: Back (ESLint + Jest con cobertura)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
       - name: ESLint
         run: npm run lint
-      - name: Pruebas Jest con cobertura (mínimo 90 %)
+      # Se corre con dos zonas horarias: la fecha de negocio (APP_TZ) no debe depender de la del proceso.
+      - name: Jest con TZ=America/Guayaquil
+        run: npx jest
+        env:
+          TZ: America/Guayaquil
+      - name: Jest con cobertura (TZ=UTC, mínimo 90 %)
         run: npm run test:cov
+        env:
+          TZ: UTC
       # Corrección parcial 1: el reporte se sube aunque las pruebas o el umbral fallen.
-      - name: Guardar reporte de cobertura
+      - name: Guardar cobertura del back (lcov y HTML)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cobertura
+          name: cobertura-back
           path: coverage/
+          if-no-files-found: warn
+
+  front:
+    name: Front (ng lint + Vitest con cobertura + ng build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: ng lint
+        run: npm run lint
+      - name: Vitest con cobertura (mínimo 90 %)
+        run: npm run test:cov
+      - name: ng build
+        run: npm run build
+      - name: Guardar cobertura del front (lcov y HTML)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-front
+          path: frontend/coverage/
+          if-no-files-found: warn
+
+  e2e:
+    name: E2E (Playwright en Chromium y Firefox)
+    runs-on: ubuntu-latest
+    needs: [back, front]
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: gimnasio
+          POSTGRES_DB: gimnasio
+          POSTGRES_PASSWORD: ${{ secrets.E2E_POSTGRES_PASSWORD }}
+          TZ: UTC
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gimnasio -d gimnasio"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      CI: 'true'
+      # Navegadores, helpers de Node y API con el mismo reloj de negocio que el equipo (Ecuador).
+      TZ: America/Guayaquil
+      APP_TZ: America/Guayaquil
+      DATABASE_URL: postgresql://gimnasio:${{ secrets.E2E_POSTGRES_PASSWORD }}@localhost:5432/gimnasio
+      DB_SSL: 'false'
+      ADMIN_EMAIL: ${{ vars.E2E_ADMIN_EMAIL || 'admin@gimnasio.local' }}
+      ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
+      CORS_ORIGIN: http://localhost:4200
+      RATE_LIMIT_ENABLED: 'false'
+      E2E_REUSAR_SERVIDORES: 'true'
+      E2E_WORKERS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+
+      - name: Comprobar secretos (sin imprimirlos)
+        env:
+          CLAVE_BD: ${{ secrets.E2E_POSTGRES_PASSWORD }}
+        run: |
+          test -n "$CLAVE_BD" || { echo "::error::Falta el secreto E2E_POSTGRES_PASSWORD"; exit 1; }
+          test -n "$ADMIN_PASSWORD" || { echo "::error::Falta el secreto E2E_ADMIN_PASSWORD"; exit 1; }
+
+      - name: JWT_SECRET aleatorio para esta ejecución
+        run: |
+          secreto=$(openssl rand -hex 32)
+          echo "::add-mask::$secreto"
+          echo "JWT_SECRET=$secreto" >> "$GITHUB_ENV"
+
+      - name: Dependencias (raíz y front)
+        run: |
+          npm ci
+          npm ci --prefix frontend
+
+      - name: Esquema y migraciones en el Postgres del job
+        run: |
+          for archivo in database/schema.sql database/migraciones/001-integridad.sql database/migraciones/002-usuario-admin.sql; do
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$archivo"
+          done
+
+      - name: Sembrar el administrador
+        run: npm run seed:admin
+
+      - name: Navegadores de Playwright
+        run: npx playwright install --with-deps chromium firefox
+
+      - name: Levantar la API (puerto 3000)
+        run: |
+          nohup node src/server.js > api.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/health/db && exit 0; sleep 2; done
+          cat api.log; exit 1
+
+      - name: Levantar el front (puerto 4200)
+        working-directory: frontend
+        run: |
+          nohup npx ng serve --port 4200 > ../front.log 2>&1 &
+          for i in $(seq 1 90); do curl -sf http://localhost:4200 > /dev/null && exit 0; sleep 2; done
+          cat ../front.log; exit 1
+
+      - name: Playwright (Chromium y Firefox)
+        run: npm run e2e
+
+      - name: Guardar reporte de Playwright
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-playwright
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Guardar logs de la API y del front
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-e2e
+          path: |
+            api.log
+            front.log
+          if-no-files-found: ignore

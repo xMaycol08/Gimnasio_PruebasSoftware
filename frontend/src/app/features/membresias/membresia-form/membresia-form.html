@@ -1,0 +1,100 @@
+<section class="pagina" aria-labelledby="titulo-formulario">
+  <header class="pagina-cabecera">
+    <div>
+      <h1 id="titulo-formulario" class="pagina-titulo" data-testid="titulo-formulario">
+        {{ edicion() ? 'Editar membresía' : 'Nueva membresía' }}
+      </h1>
+      <p class="pagina-subtitulo">El nombre es único y se guarda en minúsculas.</p>
+    </div>
+  </header>
+
+  <div class="tarjeta">
+    @if (cargando()) {
+      <output class="estado" data-testid="estado-cargando">
+        <span class="indicador" aria-hidden="true"></span>
+        <p>Cargando membresía…</p>
+      </output>
+    } @else if (errorCarga(); as mensaje) {
+      <div class="estado">
+        <p class="aviso aviso-error" role="alert" data-testid="mensaje-error-carga">{{ mensaje }}</p>
+        <a class="boton boton-secundario" routerLink="/membresias">Volver a membresías</a>
+      </div>
+    } @else {
+      <form
+        class="formulario"
+        [formGroup]="formulario"
+        (ngSubmit)="guardar()"
+        novalidate
+        data-testid="formulario-membresia"
+      >
+        @if (error(); as mensaje) {
+          <p class="aviso aviso-error" role="alert" data-testid="mensaje-error">{{ mensaje }}</p>
+        }
+
+        <div class="formulario-rejilla">
+          <div class="campo">
+            <label for="membresia-nombre">Nombre</label>
+            <input
+              id="membresia-nombre"
+              formControlName="nombre"
+              maxlength="30"
+              placeholder="mensual"
+              [attr.aria-invalid]="errorDe('nombre') ? 'true' : null"
+              aria-describedby="membresia-nombre-ayuda membresia-nombre-error"
+              data-testid="campo-nombre"
+            />
+            @if (nombreNormalizado()) {
+              <p id="membresia-nombre-ayuda" class="campo-ayuda" data-testid="nombre-normalizado">Se guardará como «{{ nombreNormalizado() }}»</p>
+            }
+            <p id="membresia-nombre-error" class="campo-error" data-testid="error-nombre">{{ errorDe('nombre') }}</p>
+          </div>
+
+          <div class="campo">
+            <label for="membresia-precio">Precio (USD)</label>
+            <input
+              id="membresia-precio"
+              type="number"
+              formControlName="precio"
+              min="0.01"
+              max="999999.99"
+              step="0.01"
+              inputmode="decimal"
+              [attr.aria-invalid]="errorDe('precio') ? 'true' : null"
+              aria-describedby="membresia-precio-error"
+              data-testid="campo-precio"
+            />
+            <p id="membresia-precio-error" class="campo-error" data-testid="error-precio">{{ errorDe('precio') }}</p>
+          </div>
+
+          <div class="campo">
+            <label for="membresia-duracion">Duración (días)</label>
+            <input
+              id="membresia-duracion"
+              type="number"
+              formControlName="duracion_dias"
+              min="1"
+              step="1"
+              inputmode="numeric"
+              [attr.aria-invalid]="errorDe('duracion_dias') ? 'true' : null"
+              aria-describedby="membresia-duracion-error"
+              data-testid="campo-duracion_dias"
+            />
+            <p id="membresia-duracion-error" class="campo-error" data-testid="error-duracion_dias">{{ errorDe('duracion_dias') }}</p>
+          </div>
+        </div>
+
+        <div class="acciones">
+          <a class="boton boton-secundario" routerLink="/membresias" data-testid="boton-cancelar">Cancelar</a>
+          <button
+            type="submit"
+            class="boton boton-primario"
+            [disabled]="formulario.invalid || guardando()"
+            data-testid="boton-guardar"
+          >
+            {{ guardando() ? 'Guardando…' : 'Guardar' }}
+          </button>
+        </div>
+      </form>
+    }
+  </div>
+</section>

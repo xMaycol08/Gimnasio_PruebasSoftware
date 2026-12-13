@@ -1,4 +1,5 @@
 const { ErrorValidacion, ErrorReglaNegocio } = require('../../shared/errores');
+const { fechaNegocio } = require('../../shared/fechas');
 
 const validarIdCliente = (idCliente) => {
   if (idCliente === undefined || idCliente === null || idCliente === '') {
@@ -46,10 +47,9 @@ const validarOrdenFechas = (fechaEntrada, fechaSalida) => {
   }
 };
 
-const extraerFechaYMD = (fecha) => {
-  const d = fecha instanceof Date ? fecha : new Date(fecha);
-  return d.toISOString().slice(0, 10);
-};
+// Fase 7: antes devolvía el día UTC (toISOString), así que en Ecuador desde las 19:00 la vigencia
+// se revisaba con el día siguiente. Ahora es la fecha de negocio (zona APP_TZ).
+const extraerFechaYMD = (fecha) => fechaNegocio(fecha);
 
 module.exports = {
   validarIdCliente,

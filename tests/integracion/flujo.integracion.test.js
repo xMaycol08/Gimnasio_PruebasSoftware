@@ -1,10 +1,11 @@
 // Integración: los 4 módulos reales y los reportes, con el esquema real sobre PostgreSQL simulado.
 // Solo se verifican comportamientos que no dependen de los defectos intencionales.
-const request = require('supertest');
 const db = require('../../src/config/db');
 const crearApp = require('../../src/app');
 const { hoy, sumarDias } = require('../../src/shared/fechas');
 const { crearBaseEnMemoria } = require('./baseEnMemoria');
+// Parcial 2: la API exige JWT; autenticado() agrega Authorization: Bearer a cada petición.
+const { autenticado } = require('../helpers/token');
 
 jest.mock('../../src/config/db', () => ({ query: jest.fn() }));
 
@@ -14,7 +15,7 @@ describe('flujo completo entre módulos', () => {
 
   beforeAll(() => {
     db.query.mockImplementation(crearBaseEnMemoria().query);
-    api = request(crearApp());
+    api = autenticado(crearApp());
   });
 
   const nuevoCliente = (cedula, email, nombre = 'Cliente de Prueba') =>

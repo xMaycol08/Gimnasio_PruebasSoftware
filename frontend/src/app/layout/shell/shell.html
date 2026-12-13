@@ -1,0 +1,71 @@
+<div class="shell">
+  <aside class="lateral" [class.abierta]="menuAbierto()" data-testid="barra-lateral">
+    <div class="lateral-marca">
+      <span class="marca" aria-hidden="true">G</span>
+      <span>Gimnasio</span>
+    </div>
+    <nav aria-label="Secciones">
+      <ul class="menu">
+        @for (seccion of secciones; track seccion.id) {
+          <li>
+            <a
+              class="menu-enlace"
+              [routerLink]="seccion.ruta"
+              routerLinkActive="activo"
+              ariaCurrentWhenActive="page"
+              (click)="cerrarMenu()"
+              [attr.data-testid]="'nav-' + seccion.id"
+              >{{ seccion.etiqueta }}</a
+            >
+          </li>
+        }
+      </ul>
+    </nav>
+  </aside>
+
+  <div class="contenido">
+    <header class="cabecera">
+      <button
+        type="button"
+        class="boton boton-secundario boton-menu"
+        [attr.aria-expanded]="menuAbierto()"
+        aria-label="Abrir menú"
+        (click)="alternarMenu()"
+        data-testid="boton-menu"
+      >
+        ☰
+      </button>
+      <div class="cabecera-usuario">
+        <span class="avatar" aria-hidden="true">{{ usuario()?.charAt(0)?.toUpperCase() }}</span>
+        <span class="texto-tenue">Sesión:</span>
+        <strong data-testid="usuario-actual">{{ usuario() }}</strong>
+      </div>
+      <button
+        type="button"
+        class="boton boton-secundario"
+        (click)="cerrarSesion()"
+        data-testid="boton-cerrar-sesion"
+      >
+        Cerrar sesión
+      </button>
+    </header>
+
+    <main class="principal">
+      @if (notificaciones.mensaje(); as mensaje) {
+        <output class="aviso aviso-exito" data-testid="mensaje-exito">
+          <span>{{ mensaje }}</span>
+          <button
+            type="button"
+            class="boton boton-texto"
+            aria-label="Cerrar mensaje"
+            (click)="notificaciones.cerrar()"
+            data-testid="boton-cerrar-mensaje"
+          >
+            ✕
+          </button>
+        </output>
+      }
+      <router-outlet />
+    </main>
+  </div>
+</div>
