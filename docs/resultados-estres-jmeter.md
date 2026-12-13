@@ -113,7 +113,7 @@ Queda como **riesgo documentado** con su recomendación.
 | CP-ACC-13: carrera de doble entrada da 500 | `23505` de la base → `ErrorConflicto` 409 | `src/modules/acceso/acceso.servicio.js` | `tests/acceso/acceso.servicio.test.js` (2 pruebas) | 3 × 500 → 0 × 500 (1 × 201 + 19 × 409) |
 | Espera por conexión del pool (tamaño fijo 10 de `pg`) | Variable `DB_POOL_MAX` (1–100, por defecto 10; un valor inválido detiene el arranque) | `src/config/db.js`, `.env.example` | `tests/config/db.pool.test.js` (10 pruebas) | Estrés 100: error 1,86 % → 0,25 %, p95 1 888 → 1 613 ms |
 
-`DB_POOL_MAX` queda en 10 por defecto para no cambiar el comportamiento en Supabase. Su *pooler* limita las conexiones por proyecto, así que el valor de producción se decide según ese límite.
+`DB_POOL_MAX` queda en 10 por defecto para no cambiar el comportamiento existente. Al desplegar, se ajusta al límite de conexiones del servidor de base de datos donde se despliegue.
 
 Después de los cambios: Jest **465/465** en 55 suites, cobertura 97,53 % de *statements*, 95,95 % de *branches*, 96,8 % de *functions* y 97,47 % de *lines*; lint del back con 0 problemas; Playwright 102/102 en Chromium y Firefox.
 
