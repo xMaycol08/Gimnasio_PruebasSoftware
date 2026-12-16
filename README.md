@@ -115,6 +115,7 @@ JMeter y ZAP se ejecutan contra el back local con el rate limit apagado; los req
 |---|---|
 | [`docs/informe-parcial-2.md`](docs/informe-parcial-2.md) | Informe del segundo parcial (pruebas, cobertura, JMeter, ZAP, SonarQube y CI) |
 | [`docs/guia-exposicion.md`](docs/guia-exposicion.md) | Guion de la exposición del segundo parcial |
+| [`docs/exposicion/presentacion.html`](docs/exposicion/presentacion.html) | Diapositivas de la exposición (también en [PDF](docs/exposicion/presentacion.pdf)) |
 | [`docs/guia-replica.md`](docs/guia-replica.md) | Paso a paso para repetir todo en otro equipo |
 | [`docs/plan-pruebas-parcial-2.md`](docs/plan-pruebas-parcial-2.md) | Plan de pruebas: endpoints, casos, criterios y excepciones |
 | [`docs/matriz-trazabilidad.md`](docs/matriz-trazabilidad.md) | Requisito → caso → herramienta → archivo → estado |

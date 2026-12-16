@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pruebas de un sistema de gestión de gimnasio · Segundo parcial</title>
+<style>
+  :root {
+    --fondo: #ffffff;
+    --texto: #0f172a;
+    --suave: #475569;
+    --linea: #cbd5e1;
+    --panel: #f1f5f9;
+    --acento: #0f766e;
+    --acento-suave: #ccfbf1;
+    --mal: #b91c1c;
+    --mal-suave: #fee2e2;
+    --aviso: #92400e;
+    --aviso-suave: #fef3c7;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #1e293b; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: var(--texto); overflow: hidden; }
+
+  #escenario {
+    position: absolute; top: 50%; left: 50%;
+    width: 1920px; height: 1080px;
+    transform-origin: center center;
+  }
+  .diapo {
+    position: absolute; inset: 0;
+    width: 1920px; height: 1080px;
+    background: var(--fondo);
+    padding: 80px 110px 110px;
+    display: none; flex-direction: column;
+  }
+  .diapo.activa { display: flex; }
+  .diapo::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 18px; background: var(--acento);
+  }
+
+  h1 { font-size: 68px; line-height: 1.1; margin: 0 0 12px; letter-spacing: -0.5px; }
+  h2 { font-size: 30px; font-weight: 600; color: var(--acento); margin: 0 0 8px; text-transform: uppercase; letter-spacing: 2px; }
+  .cuerpo { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 70px; margin-top: 40px; min-height: 0; }
+  .cuerpo.ancho-izq { grid-template-columns: 1.15fr 1fr; }
+  .cuerpo.ancho-der { grid-template-columns: 0.8fr 1.2fr; }
+  .cuerpo.una { grid-template-columns: 1fr; }
+  .col { display: flex; flex-direction: column; gap: 30px; min-height: 0; }
+
+  ul.puntos { margin: 0; padding: 0; list-style: none; }
+  ul.puntos li { font-size: 36px; line-height: 1.3; margin: 0 0 22px; padding-left: 44px; position: relative; }
+  ul.puntos li::before { content: ""; position: absolute; left: 4px; top: 17px; width: 16px; height: 16px; border-radius: 50%; background: var(--acento); }
+  ul.puntos li.mal::before { background: var(--mal); }
+
+  .dato { background: var(--acento-suave); border-left: 12px solid var(--acento); padding: 26px 34px; border-radius: 10px; }
+  .dato .valor { font-size: 104px; font-weight: 800; line-height: 1; color: var(--acento); }
+  .dato .etiqueta { font-size: 32px; margin-top: 10px; }
+  .dato .valor.chico { font-size: 76px; white-space: nowrap; }
+  .dato.mal { background: var(--mal-suave); border-left-color: var(--mal); }
+  .dato.mal .valor { color: var(--mal); }
+
+  .cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
+  .cifras .dato .valor { font-size: 96px; }
+
+  figure { margin: 0; display: flex; flex-direction: column; min-height: 0; flex: 1; }
+  figure img { width: 100%; height: 100%; object-fit: contain; object-position: top left; border: 2px solid var(--linea); border-radius: 10px; background: #fff; min-height: 0; }
+  figcaption { font-size: 22px; color: var(--suave); margin-top: 10px; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 28px; }
+  th { text-align: left; background: var(--panel); color: var(--suave); font-weight: 600; font-size: 22px; text-transform: uppercase; letter-spacing: 1px; }
+  th, td { padding: 11px 16px; border-bottom: 2px solid var(--linea); }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .etq { display: inline-block; padding: 3px 14px; border-radius: 999px; font-size: 22px; font-weight: 700; }
+  .ok { background: var(--acento-suave); color: var(--acento); }
+  .ko { background: var(--mal-suave); color: var(--mal); }
+  .med { background: var(--aviso-suave); color: var(--aviso); }
+
+  .pie {
+    position: absolute; left: 110px; right: 110px; bottom: 36px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 24px; color: var(--suave); border-top: 2px solid var(--linea); padding-top: 14px;
+  }
+  .pie .quien { font-weight: 600; color: var(--texto); }
+  .fuente { font-size: 22px; color: var(--suave); }
+
+  .arquitectura { display: flex; align-items: center; gap: 22px; margin-top: 10px; }
+  .caja { flex: 1; border: 3px solid var(--acento); border-radius: 14px; padding: 22px; text-align: center; }
+  .caja b { display: block; font-size: 34px; }
+  .caja span { font-size: 24px; color: var(--suave); }
+  .flecha { font-size: 44px; color: var(--acento); font-weight: 700; }
+
+  .rejilla { margin-top: 30px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 22px; flex: 1; min-height: 0; }
+  .rejilla figure img { object-position: center; }
+
+  .portada { justify-content: center; }
+  .portada h1 { font-size: 92px; max-width: 1500px; }
+  .portada .sub { font-size: 40px; color: var(--suave); margin: 10px 0 60px; }
+  .portada .datos { font-size: 32px; line-height: 1.6; }
+
+  .notas {
+    display: none; position: absolute; left: 110px; right: 110px; bottom: 100px;
+    background: #0f172a; color: #f8fafc; font-size: 28px; line-height: 1.45; padding: 26px 34px; border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.35); z-index: 5;
+  }
+  .notas::before { content: "Notas del orador"; display: block; font-size: 20px; text-transform: uppercase; letter-spacing: 2px; color: #5eead4; margin-bottom: 8px; }
+  body.ver-notas .diapo.activa .notas { display: block; }
+
+  #ayuda { position: fixed; right: 16px; bottom: 12px; color: #94a3b8; font-size: 14px; }
+
+  @page { size: 1920px 1080px; margin: 0; }
+  @media print {
+    html, body { background: #fff; overflow: visible; height: auto; }
+    #escenario { position: static; transform: none !important; width: 1920px; height: auto; }
+    .diapo { display: flex !important; position: relative; break-after: page; page-break-after: always; }
+    .diapo:last-child { break-after: auto; page-break-after: auto; }
+    .notas, #ayuda { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="escenario">
+
+<!-- 1. Portada -->
+<section class="diapo portada" data-quien="Maycol Celi" data-min="0,5 min">
+  <h2>Pruebas de Software · Segundo parcial</h2>
+  <h1>Pruebas de un sistema de gestión de gimnasio</h1>
+  <p class="sub">API REST + front-end Angular, probados de la unidad al sistema completo</p>
+  <div class="datos">
+    Universidad de las Fuerzas Armadas ESPE · Carrera de Software · NRC 36843<br>
+    Docente: Ing. Luis Castillo, Mgtr.<br>
+    Maycol Celi · Rubén Bustos · Andres Espinosa · Danny Tiupul
+  </div>
+  <div class="notas">Buenos días. Presentamos las pruebas del Sistema de Gestión de Gimnasio, que ahora tiene una API con JWT y un front-end en Angular conectado a ella. Mostraremos cómo se probó en todos los niveles: unitarias, integración, E2E, rendimiento, seguridad, análisis estático e integración continua. Cada integrante presenta una parte, en el orden que indica el pie de cada diapositiva.</div>
+</section>
+
+<!-- 2. Alcance, arquitectura y stack -->
+<section class="diapo" data-quien="Maycol Celi" data-min="1 min">
+  <h2>Alcance y arquitectura</h2>
+  <h1>Del back del parcial 1 al sistema completo</h1>
+  <div class="cuerpo una">
+    <div class="col">
+      <div class="arquitectura">
+        <div class="caja"><b>Front Angular 22</b><span>localhost:4200</span></div>
+        <div class="flecha">JWT →</div>
+        <div class="caja"><b>API Express 4.22</b><span>auth, clientes, membresías, pagos, accesos, reportes</span></div>
+        <div class="flecha">→</div>
+        <div class="caja"><b>PostgreSQL 16</b><span>Docker en local y en el CI</span></div>
+      </div>
+      <table>
+        <tr><th>Nivel</th><th>Herramienta</th><th>Nivel</th><th>Herramienta</th></tr>
+        <tr><td>Unitarias e integración (back)</td><td>Jest 30 + Supertest + pg-mem</td><td>Rendimiento</td><td>Apache JMeter 5.6.3</td></tr>
+        <tr><td>Unitarias (front)</td><td>Vitest 5</td><td>Seguridad (DAST)</td><td>OWASP ZAP 2.17.0</td></tr>
+        <tr><td>E2E</td><td>Playwright 1.66 (Chromium y Firefox)</td><td>Calidad estática</td><td>SonarQube 26.9</td></tr>
+        <tr><td colspan="2">Objetivo: cobertura ≥ 90 % en back y front</td><td>Integración continua</td><td>GitHub Actions</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="notas">En el parcial 1 el alcance era solo el back-end, con cobertura del 70 %. Ahora la API tiene login con JWT y un front en Angular 22 que la consume en cada pantalla. Los objetivos fueron: 90 % de cobertura en los dos lados, casos válidos y erróneos para cada endpoint, flujos E2E en dos navegadores, estrés con JMeter, seguridad con ZAP y todo verificado en GitHub Actions. Las pruebas de rendimiento y seguridad se hicieron contra PostgreSQL local, nunca contra una base remota.</div>
+</section>
+
+<!-- 3. Plan y trazabilidad -->
+<section class="diapo" data-quien="Rubén Bustos" data-min="1,5 min">
+  <h2>Plan y trazabilidad</h2>
+  <h1>Cada endpoint, con caso válido y erróneo</h1>
+  <div class="cuerpo ancho-izq">
+    <div class="col">
+      <div class="cifras">
+        <div class="dato"><div class="valor">26</div><div class="etiqueta">endpoints</div></div>
+        <div class="dato"><div class="valor">106</div><div class="etiqueta">casos de prueba</div></div>
+        <div class="dato"><div class="valor">50</div><div class="etiqueta">requisitos</div></div>
+      </div>
+      <ul class="puntos">
+        <li>Matriz requisito → caso → herramienta → archivo</li>
+        <li>30 requisitos funcionales y 20 no funcionales</li>
+        <li>Ningún caso pendiente; 8 de 8 criterios de aceptación cumplidos</li>
+      </ul>
+    </div>
+    <div class="col">
+      <table>
+        <tr><th>Módulo</th><th class="n">Casos</th></tr>
+        <tr><td>Sistema (CP-SYS)</td><td class="n">11</td></tr>
+        <tr><td>Autenticación (CP-AUTH)</td><td class="n">18</td></tr>
+        <tr><td>Clientes (CP-CLI)</td><td class="n">23</td></tr>
+        <tr><td>Membresías (CP-MEM)</td><td class="n">15</td></tr>
+        <tr><td>Pagos (CP-PAG)</td><td class="n">15</td></tr>
+        <tr><td>Accesos (CP-ACC)</td><td class="n">15</td></tr>
+        <tr><td>Reportes (CP-REP)</td><td class="n">9</td></tr>
+        <tr><th>Total</th><th class="n">106</th></tr>
+      </table>
+      <div class="fuente">Fuente: plan de pruebas (secciones 1.3, 3 y 9) y matriz de trazabilidad</div>
+    </div>
+  </div>
+  <div class="notas">El plan sale de leer el código real: 26 endpoints y 106 casos de prueba repartidos por módulo. Cada endpoint tiene al menos un caso válido, uno erróneo y una fila en la matriz de trazabilidad. La matriz relaciona 50 requisitos, 30 funcionales y 20 no funcionales, con su caso, herramienta y archivo; al cerrar no quedó ningún caso pendiente. Los ocho criterios de aceptación del plan se cumplieron.</div>
+</section>
+
+<!-- 4. Corrección del parcial 1 y bug de hora -->
+<section class="diapo" data-quien="Rubén Bustos" data-min="2 min">
+  <h2>Corrección del parcial 1 y bug de hora</h2>
+  <h1>8 defectos corregidos, cada uno con su prueba</h1>
+  <div class="cuerpo ancho-der">
+    <div class="col">
+      <div class="dato"><div class="valor chico">175 → 359</div><div class="etiqueta">pruebas (17 fallaban antes, 0 después)</div></div>
+      <div class="dato"><div class="valor chico">70,52 → 96,86 %</div><div class="etiqueta">cobertura de sentencias</div></div>
+      <ul class="puntos">
+        <li>Bug de hora: a las 19:00 la entrada daba 422; ahora 201</li>
+      </ul>
+    </div>
+    <div class="col">
+      <table>
+        <tr><th>Módulo</th><th>Defecto corregido</th></tr>
+        <tr><td>Pagos</td><td>El día del vencimiento no era vigente</td></tr>
+        <tr><td>Pagos</td><td>PENDIENTE o ANULADO daban vigencia</td></tr>
+        <tr><td>Clientes</td><td>Cédulas de 9 u 11 dígitos aceptadas</td></tr>
+        <tr><td>Clientes</td><td>Email duplicado con otras mayúsculas</td></tr>
+        <tr><td>Membresías</td><td>Precio 0 aceptado</td></tr>
+        <tr><td>Membresías</td><td>Nombre sin normalizar</td></tr>
+        <tr><td>Accesos</td><td>Doble entrada abierta</td></tr>
+        <tr><td>Accesos</td><td>Permanencia en horas, no en minutos</td></tr>
+      </table>
+      <div class="fuente">Fuente: correccion-parcial-1.md e informe, sección 5.2</div>
+    </div>
+  </div>
+  <div class="notas">Primero corregimos los ocho defectos intencionales del parcial 1, cada uno con una prueba que falla antes y pasa después. Las pruebas pasaron de 175, con 17 fallando, a 359 sin fallos, y la cobertura de sentencias de 70,52 a 96,86 %. Después encontramos un bug de hora: la entrada usaba el día UTC, así que en Ecuador, desde las 19:00, un cliente cuyo pago vencía ese día era rechazado con 422. Se corrigió con una sola «fecha de negocio» en la zona APP_TZ; en la fase roja fallaron 25 de 33 pruebas nuevas con TZ=UTC.</div>
+</section>
+
+<!-- 5. Jest -->
+<section class="diapo" data-quien="Andres Espinosa" data-min="1,5 min">
+  <h2>Pruebas del back · Jest</h2>
+  <h1>537 pruebas, todas en verde</h1>
+  <div class="cuerpo ancho-der">
+    <div class="col">
+      <div class="dato"><div class="valor">98,09 %</div><div class="etiqueta">cobertura de sentencias (umbral 90 %)</div></div>
+      <ul class="puntos">
+        <li>Ramas 96,68 % · funciones 97,90 % · líneas 98,04 %</li>
+        <li>Unitarias, Supertest e integración con pg-mem</li>
+        <li>Pasan con TZ=UTC y TZ=America/Guayaquil</li>
+      </ul>
+    </div>
+    <figure>
+      <img src="../img/reporte-jest.png" alt="Reporte HTML de cobertura de Jest">
+      <figcaption>coverage/lcov-report/index.html · 12 de diciembre de 2026</figcaption>
+    </figure>
+  </div>
+  <div class="notas">El back tiene 537 pruebas en 63 archivos, sin fallos. La cobertura es 98,09 % de sentencias, 96,68 % de ramas, 97,90 % de funciones y 98,04 % de líneas, por encima del umbral de 90 % que hace fallar el comando y el CI. Hay pruebas unitarias con dobles, pruebas de routers con Supertest e integración con una base PostgreSQL en memoria (pg-mem). Las pruebas del bug de hora corren con dos zonas horarias del proceso para comprobar que el resultado no depende del servidor.</div>
+</section>
+
+<!-- 6. Vitest -->
+<section class="diapo" data-quien="Andres Espinosa" data-min="1 min">
+  <h2>Pruebas del front · Vitest</h2>
+  <h1>455 pruebas con TDD</h1>
+  <div class="cuerpo ancho-der">
+    <div class="col">
+      <div class="dato"><div class="valor">100 %</div><div class="etiqueta">en sentencias, ramas, funciones y líneas</div></div>
+      <ul class="puntos">
+        <li>Ciclo rojo, verde y refactorización</li>
+        <li>Patrón AAA: Arrange, Act, Assert</li>
+        <li>Cada error HTTP con su prueba en la interfaz</li>
+      </ul>
+    </div>
+    <figure>
+      <img src="../img/reporte-vitest.png" alt="Reporte de cobertura de Vitest">
+      <figcaption>frontend/coverage/frontend/index.html · 12 de diciembre de 2026</figcaption>
+    </figure>
+  </div>
+  <div class="notas">El front se construyó con TDD desde el principio: primero la prueba en rojo, luego el código mínimo y después la refactorización. Cada prueba sigue el patrón AAA. Son 455 pruebas en 36 archivos con 100 % en las cuatro métricas. Simulamos la API con HttpTestingController, y cada respuesta de error, como 400, 401, 409 o 422, tiene su prueba de cómo se muestra al usuario.</div>
+</section>
+
+<!-- 7. Playwright -->
+<section class="diapo" data-quien="Andres Espinosa" data-min="2 min">
+  <h2>Pruebas E2E · Playwright</h2>
+  <h1>102 de 102 en Chromium y Firefox</h1>
+  <div class="cuerpo ancho-der">
+    <div class="col">
+      <div class="dato"><div class="valor">0 flaky</div><div class="etiqueta">50 pruebas por navegador + preparación y limpieza</div></div>
+      <ul class="puntos">
+        <li>FE-01: del alta del cliente a la asistencia</li>
+        <li>FE-02 a FE-04: pagos, catálogo y errores</li>
+        <li>Regresión de los 8 defectos del parcial 1</li>
+      </ul>
+    </div>
+    <figure>
+      <img src="../img/reporte-playwright.png" alt="Reporte HTML de Playwright">
+      <figcaption>e2e/playwright-report · corrida completa del 12 de diciembre de 2026</figcaption>
+    </figure>
+  </div>
+  <div class="notas">Playwright maneja un navegador real contra el front y la API, y levanta los dos servidores automáticamente. Hay un flujo válido completo, FE-01, que va del alta del cliente al reporte de asistencia; flujos de pagos y catálogo; un flujo de errores con 400, 404, 409 y 422; y la regresión de los ocho defectos del parcial 1. Son 50 pruebas por navegador, en Chromium y Firefox, más la preparación y la limpieza que dejan la base sin datos de prueba. Resultado: 102 de 102, sin pruebas inestables, en local y en el CI.</div>
+</section>
+
+<!-- 8. La app en vivo -->
+<section class="diapo" data-quien="Rubén Bustos" data-min="1 min">
+  <h2>La aplicación</h2>
+  <h1>El front conectado a la API real</h1>
+  <div class="rejilla">
+    <figure><img src="../img/app-login.png" alt="Inicio de sesión"><figcaption>Inicio de sesión</figcaption></figure>
+    <figure><img src="../img/app-clientes.png" alt="Clientes"><figcaption>Clientes</figcaption></figure>
+    <figure><img src="../img/app-membresias.png" alt="Membresías"><figcaption>Membresías</figcaption></figure>
+    <figure><img src="../img/app-pagos.png" alt="Pagos"><figcaption>Pagos</figcaption></figure>
+    <figure><img src="../img/app-accesos.png" alt="Accesos"><figcaption>Accesos</figcaption></figure>
+    <figure><img src="../img/app-reportes.png" alt="Reportes"><figcaption>Reportes de vencimientos y morosos</figcaption></figure>
+  </div>
+  <div class="notas">Estas son las pantallas reales, capturadas con datos de ejemplo que usan nuestros nombres y datos de contacto ficticios. Sin sesión, cualquier ruta lleva al login; después, cada pantalla consume la API con el token. En pagos se ven los estados Pagado y Pendiente; en accesos, quién está dentro; y en reportes, quién está por vencer y quién está moroso, todo calculado por el back. Si hay tiempo, lo mostramos en vivo.</div>
+</section>
+
+<!-- 9. JMeter -->
+<section class="diapo" data-quien="Danny Tiupul" data-min="2,5 min">
+  <h2>Rendimiento · Apache JMeter</h2>
+  <h1>Carga aprobada; quiebre en 200 hilos</h1>
+  <div class="cuerpo ancho-der">
+    <div class="col">
+      <div class="dato mal"><div class="valor">91,87 %</div><div class="etiqueta">de error en el pico: bcrypt (≈ 64 ms de CPU por login) en el único hilo de Node</div></div>
+      <ul class="puntos">
+        <li>Carrera en la entrada: 3 × 500 → 1 × 201 y 19 × 409</li>
+        <li class="mal">400 hilos: interrumpido por falta de memoria</li>
+      </ul>
+    </div>
+    <div class="col">
+      <table>
+        <tr><th>Perfil</th><th class="n">req/s</th><th class="n">p95</th><th class="n">Error</th><th>Veredicto</th></tr>
+        <tr><td>Carga</td><td class="n">85,07</td><td class="n">311 ms</td><td class="n">0 %</td><td><span class="etq ok">Aprobado</span></td></tr>
+        <tr><td>Estrés 100 hilos</td><td class="n">144,46</td><td class="n">1 613 ms</td><td class="n">0,25 %</td><td><span class="etq ok">Aprobado</span></td></tr>
+        <tr><td>Estrés 200 hilos</td><td class="n">204,71</td><td class="n">2 245 ms</td><td class="n">9,34 %</td><td><span class="etq med">Quiebre</span></td></tr>
+        <tr><td>Estrés 300 hilos</td><td class="n">233,40</td><td class="n">2 447 ms</td><td class="n">26,06 %</td><td><span class="etq ko">No aprobado</span></td></tr>
+        <tr><td>Pico 20 → 300 → 20</td><td class="n">31,71</td><td class="n">19 780 ms</td><td class="n">14,93 %</td><td><span class="etq ko">No aprobado</span></td></tr>
+      </table>
+      <div class="fuente">Fuente: resultados-estres-jmeter.md, sección 1 (perfil completo). El 91,87 % es solo el tramo de pico (sección 4). Ningún 5xx tras la corrección.</div>
+    </div>
+  </div>
+  <div class="notas">La carga normal se aprobó: 85,07 peticiones por segundo, p95 de 311 ms y 0 % de error. En estrés, el punto de quiebre quedó en 200 hilos, con 9,34 % de error y p95 de 2 245 ms; el escalón de 400 no se pudo medir porque la máquina se quedó sin memoria. El pico no se aprobó: 280 hilos inician sesión en 5 segundos y cada login ejecuta bcrypt en el único hilo de Node, así que en ese tramo falla el 91,87 %; aun así no hubo 5xx y el sistema se recuperó solo. La carga también encontró una carrera en la entrada que daba 500; se corrigió con TDD y ahora responde 1 × 201 y 19 × 409.</div>
+</section>
+
+<!-- 10. ZAP -->
+<section class="diapo" data-quien="Danny Tiupul" data-min="1,5 min">
+  <h2>Seguridad · OWASP ZAP 2.17.0</h2>
+  <h1>Sin alertas reales altas ni medias</h1>
+  <div class="cuerpo ancho-der">
+    <div class="col">
+      <div class="dato"><div class="valor chico">1 × 500 → 0</div><div class="etiqueta">texto con el carácter NUL: ahora 400</div></div>
+      <ul class="puntos">
+        <li>Escaneo autenticado con JWT de 25 operaciones</li>
+        <li>Sin token: 23 rutas → 401, /health → 200</li>
+      </ul>
+    </div>
+    <div class="col">
+      <table>
+        <tr><th>Alerta</th><th>Riesgo</th><th>Veredicto</th></tr>
+        <tr><td>Path Traversal</td><td>Alto (confianza baja)</td><td><span class="etq med">Falso positivo</span></td></tr>
+        <tr><td>Timestamp Disclosure</td><td>Bajo</td><td><span class="etq med">Falso positivo</span></td></tr>
+        <tr><td>Authentication Request Identified</td><td>Informativa</td><td><span class="etq ok">Informativa</span></td></tr>
+        <tr><td>User Agent Fuzzer</td><td>Informativa</td><td><span class="etq ok">Informativa</span></td></tr>
+        <tr><td>500 con carácter NUL (log del back)</td><td>—</td><td><span class="etq ok">Corregido</span></td></tr>
+      </table>
+      <div class="fuente">Fuente: resultados-seguridad-zap.md, secciones 1 y 2</div>
+    </div>
+  </div>
+  <div class="notas">ZAP importó la definición OpenAPI con 25 operaciones y las atacó con un token obtenido de un login real, que nunca se escribió en un archivo. No hubo alertas reales altas ni medias. El Path Traversal es un falso positivo: ZAP compara dos respuestas que difieren porque cada POST crea una membresía distinta, y el back no usa la entrada para leer archivos. El Timestamp Disclosure es la cédula de ejemplo, que ZAP confunde con una fecha. El hallazgo real fue un 500 con el carácter NUL, que se corrigió con TDD y ahora responde 400.</div>
+</section>
+
+<!-- 11. SonarQube -->
+<section class="diapo" data-quien="Maycol Celi" data-min="1 min">
+  <h2>Calidad estática · SonarQube</h2>
+  <h1>Quality Gate en OK, con 0 issues</h1>
+  <div class="cuerpo ancho-der">
+    <div class="col">
+      <div class="dato"><div class="valor">98,7 %</div><div class="etiqueta">cobertura: back 97,6 %, front 100 %</div></div>
+      <ul class="puntos">
+        <li>0 bugs, 0 vulnerabilidades, 0 hotspots</li>
+        <li>Duplicación 0,5 %</li>
+        <li>Code smells: 12 al inicio → 0</li>
+      </ul>
+    </div>
+    <figure>
+      <img src="../img/sonar-quality-gate.png" alt="Quality Gate de SonarQube">
+      <figcaption>Panel de SonarQube, análisis del 12 de diciembre de 2026</figcaption>
+    </figure>
+  </div>
+  <div class="notas">SonarQube analiza back y front juntos e importa los dos informes de cobertura. El Quality Gate quedó en OK con 0 issues, 98,7 % de cobertura, 0 bugs, 0 vulnerabilidades, 0 hotspots y 0,5 % de duplicación. El primer análisis dio 12 code smells: 11 de accesibilidad, corregidos con TDD usando el elemento output, y 2 que solo se corregían editando pruebas existentes, con las excepciones EX-1 y EX-2.</div>
+</section>
+
+<!-- 12. CI -->
+<section class="diapo" data-quien="Maycol Celi" data-min="1,5 min">
+  <h2>Integración continua · GitHub Actions</h2>
+  <h1>La base vacía del CI descubrió un fallo oculto</h1>
+  <div class="cuerpo ancho-der">
+    <div class="col">
+      <ul class="puntos">
+        <li>3 jobs: back, front y e2e (Postgres 16)</li>
+        <li>#38: una prueba usaba una membresía sobrante de la base local</li>
+        <li>Excepciones EX-1 a EX-4, autorizadas por Maycol Celi</li>
+      </ul>
+    </div>
+    <div class="col">
+      <table>
+        <tr><th>Corrida</th><th>Resultado</th><th>Causa</th></tr>
+        <tr><td>#37</td><td><span class="etq ko">Falla</span></td><td>Lint del back entraba en frontend/</td></tr>
+        <tr><td>#38</td><td><span class="etq ko">Falla</span></td><td>101 de 102: CP-ACC-07 sin membresía (EX-4)</td></tr>
+        <tr><td>#39</td><td><span class="etq ok">Verde</span></td><td>back, front y e2e</td></tr>
+      </table>
+      <table>
+        <tr><th>#</th><th>Excepción (sin cambiar lo que verifica)</th></tr>
+        <tr><td>EX-1</td><td>4 casos en un solo it.each (SonarQube)</td></tr>
+        <tr><td>EX-2</td><td>Se comprueba el elemento output (SonarQube)</td></tr>
+        <tr><td>EX-3</td><td>Asistencia de hoy, sin el rodeo del bug de hora</td></tr>
+        <tr><td>EX-4</td><td>La prueba crea su propia membresía</td></tr>
+      </table>
+      <div class="fuente">Fuente: informe, secciones 5.8 y 5.9</div>
+    </div>
+  </div>
+  <div class="notas">El CI corre tres jobs en máquinas limpias: back con lint, Jest y cobertura; front con ng lint, Vitest y build; y E2E con PostgreSQL 16, Chromium y Firefox. La corrida 37 falló porque el lint del back entraba en la carpeta del front y necesitaba una dependencia que solo existía en local. La 38 falló en una prueba que dependía de una membresía sobrante en nuestra base local; en local pasaba 10 de 10 veces, pero en el CI la base empieza vacía. La lección: cada prueba debe crear sus propios datos. Las cuatro excepciones a la regla de no editar pruebas están documentadas en el plan.</div>
+</section>
+
+<!-- 13. Conclusiones -->
+<section class="diapo" data-quien="Maycol Celi" data-min="0,5 min">
+  <h2>Conclusiones</h2>
+  <h1>Los 8 criterios de aceptación se cumplieron</h1>
+  <div class="cuerpo una">
+    <ul class="puntos">
+      <li>Cobertura ≥ 90 %: back 98,09 % (537 pruebas), front 100 % (455)</li>
+      <li>JMeter y ZAP hallaron dos defectos (500) que las funcionales no veían</li>
+      <li>Soporta la carga prevista; el pico falla por bcrypt en un solo hilo</li>
+      <li>El CI descubrió dos dependencias que el entorno local ocultaba</li>
+      <li>106 casos, 50 requisitos, 26 endpoints y Quality Gate en OK</li>
+    </ul>
+  </div>
+  <div class="notas">En resumen: superamos el 90 % de cobertura en los dos lados. Las pruebas de rendimiento y seguridad encontraron defectos reales que las funcionales no veían, la carrera en la entrada y el carácter NUL, y ambos se corrigieron con TDD. El sistema soporta la carga prevista, pero no un pico de 280 logins simultáneos. El CI aportó lo que el entorno local ocultaba, y con la trazabilidad completa se cumplen los ocho criterios de aceptación.</div>
+</section>
+
+<!-- 14. Recomendaciones y limitaciones -->
+<section class="diapo" data-quien="Maycol Celi" data-min="0,5 min">
+  <h2>Recomendaciones y limitaciones</h2>
+  <h1>Lo que queda por mejorar</h1>
+  <div class="cuerpo">
+    <div class="col">
+      <ul class="puntos">
+        <li>Rate limit activo y bcrypt fuera del event loop</li>
+        <li>DB_POOL_MAX según el servidor de base de datos</li>
+        <li>Base local limpia, igual que la del CI</li>
+        <li>Paginar listados; rotar secretos y tokens</li>
+      </ul>
+    </div>
+    <div class="col">
+      <ul class="puntos">
+        <li class="mal">Perfil de pico no aprobado</li>
+        <li class="mal">Escalón de 400 hilos no medido</li>
+        <li class="mal">JMeter, Node y Postgres en una sola máquina</li>
+        <li class="mal">Front sin desplegar; ZAP solo sobre la API</li>
+      </ul>
+    </div>
+  </div>
+  <div class="notas">Para los picos de login, recomendamos mantener el rate limit en producción y, a mediano plazo, sacar bcrypt del hilo principal o escalar con varias instancias. El pool de conexiones debe ajustarse al servidor donde se despliegue. La base local debe parecerse a la del CI, y conviene paginar los listados y rotar los secretos al cerrar. Las limitaciones: el pico no se aprobó, el escalón de 400 hilos no se midió y todas las mediciones se hicieron en una sola máquina.</div>
+</section>
+
+<!-- 15. Cierre -->
+<section class="diapo portada" data-quien="Maycol Celi" data-min="preguntas 2 min">
+  <h2>Gracias</h2>
+  <h1>Preguntas</h1>
+  <p class="sub">Informe, guía de réplica y resultados en el repositorio</p>
+  <div class="datos">
+    github.com/xMaycol08/Gimnasio_PruebasSoftware<br>
+    docs/informe-parcial-2.md · docs/guia-replica.md
+  </div>
+  <div class="notas">Gracias por su atención. Todo lo presentado se puede repetir con la guía de réplica del repositorio, y los resultados completos de JMeter y ZAP están en la carpeta docs. Quedamos atentos a sus preguntas; cada integrante responde sobre su parte.</div>
+</section>
+
+</div>
+<div id="ayuda">← → navegar · F pantalla completa · N notas</div>
+
+<script>
+(function () {
+  var diapos = Array.prototype.slice.call(document.querySelectorAll('.diapo'));
+  var total = diapos.length;
+  diapos.forEach(function (d, i) {
+    var pie = document.createElement('div');
+    pie.className = 'pie';
+    pie.innerHTML = '<span>Presenta: <span class="quien"></span> · ' + d.dataset.min + '</span><span>' + (i + 1) + ' / ' + total + '</span>';
+    pie.querySelector('.quien').textContent = d.dataset.quien;
+    d.appendChild(pie);
+  });
+  var actual = 0;
+  var m = /#(\d+)/.exec(location.hash);
+  if (m) actual = Math.min(Math.max(parseInt(m[1], 10) - 1, 0), total - 1);
+  function mostrar(i) {
+    actual = Math.min(Math.max(i, 0), total - 1);
+    diapos.forEach(function (d, k) { d.classList.toggle('activa', k === actual); });
+    history.replaceState(null, '', '#' + (actual + 1));
+  }
+  function escalar() {
+    var e = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    document.getElementById('escenario').style.transform = 'translate(-50%, -50%) scale(' + e + ')';
+  }
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') { mostrar(actual + 1); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'PageUp') { mostrar(actual - 1); ev.preventDefault(); }
+    else if (k === 'Home') mostrar(0);
+    else if (k === 'End') mostrar(total - 1);
+    else if (k === 'f' || k === 'F') {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+    else if (k === 'n' || k === 'N') document.body.classList.toggle('ver-notas');
+  });
+  window.addEventListener('resize', escalar);
+  escalar();
+  mostrar(actual);
+})();
+</script>
+</body>
+</html>

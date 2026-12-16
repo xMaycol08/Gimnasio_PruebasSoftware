@@ -1198,3 +1198,4 @@ Pestañas útiles: *Overall Code* (todo el proyecto) frente a *New Code* (lo que
 
 - Informe del parcial con las evidencias de las fases F0 a F7: [`informe-parcial-2.md`](informe-parcial-2.md) (capturas en [`img/`](img/)).
 - Guion de la exposición, demo en vivo, plan B, preguntas probables y checklist: [`guia-exposicion.md`](guia-exposicion.md).
+- Diapositivas: [`exposicion/presentacion.html`](exposicion/presentacion.html) (flechas para avanzar, F pantalla completa, N notas del orador). Para regenerar el PDF después de editarlas: `node docs/exposicion/exportar-pdf.js` (usa Playwright y Chromium, ya instalados).

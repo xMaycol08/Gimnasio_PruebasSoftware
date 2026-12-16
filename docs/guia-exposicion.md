@@ -8,18 +8,19 @@ Guion para presentar el informe ([`informe-parcial-2.md`](informe-parcial-2.md))
 
 | # | Sección | Tiempo | Contenido | Expositor |
 |---|---|---|---|---|
-| 1 | Introducción y objetivos | 1,5 min | El sistema (clientes, membresías, pagos, accesos), qué cambió respecto al parcial 1 y los 5 objetivos específicos | Maycol Celi |
+| 1 | Introducción, alcance y arquitectura | 1,5 min | El sistema (clientes, membresías, pagos, accesos), qué cambió respecto al parcial 1, objetivos y stack | Maycol Celi |
 | 2 | Plan y trazabilidad | 1,5 min | 26 endpoints, 106 casos, 4 flujos E2E, matriz de 50 requisitos sin pendientes | Rubén Bustos |
 | 3 | Corrección del parcial 1 y bug de hora | 2 min | Los 8 defectos; la fecha de negocio en `APP_TZ` (422 a las 19:00 → 201) | Rubén Bustos |
-| 4 | Back con Jest y front con Vitest (demo) | 3 min | 537 pruebas con 98,09 % de cobertura y 455 con 100 %; TDD y AAA con un ejemplo | Rubén Bustos (Jest) y Andres Espinosa (Vitest) |
-| 5 | E2E con Playwright (demo) | 2,5 min | Modo UI, FE-01 en vivo, reporte HTML; 102/102 en Chromium y Firefox | Andres Espinosa |
-| 6 | JMeter | 3 min | Carga aprobada, quiebre en 200 hilos, pico no aprobado y su causa (bcrypt en un solo hilo), carrera CP-ACC-13 corregida | Danny Tiupul |
-| 7 | OWASP ZAP | 2 min | Hallazgos, el 500 del carácter NUL corregido, falsos positivos, 401 sin token | Danny Tiupul |
-| 8 | SonarQube y CI | 2 min | Gate OK con 0 issues; tres jobs; lo que descubrió el CI (lint y EX-4) | Maycol Celi |
-| 9 | Conclusiones y recomendaciones | 0,5 min | Las 5 conclusiones con cifras y las limitaciones | Maycol Celi |
+| 4 | Back con Jest y front con Vitest (demo) | 2,5 min | 537 pruebas con 98,09 % de cobertura y 455 con 100 %; TDD y AAA con un ejemplo | Andres Espinosa |
+| 5 | E2E con Playwright (demo) | 2 min | Modo UI, FE-01 en vivo, reporte HTML; 102/102 en Chromium y Firefox | Andres Espinosa |
+| 6 | La app en vivo | 1 min | Login, clientes, membresías, pagos, accesos y reportes con datos de ejemplo | Rubén Bustos |
+| 7 | JMeter | 2,5 min | Carga aprobada, quiebre en 200 hilos, pico no aprobado y su causa (bcrypt en un solo hilo), carrera CP-ACC-13 corregida | Danny Tiupul |
+| 8 | OWASP ZAP | 1,5 min | Hallazgos, el 500 del carácter NUL corregido, falsos positivos, 401 sin token | Danny Tiupul |
+| 9 | SonarQube y CI | 2,5 min | Gate OK con 0 issues; tres jobs; lo que descubrió el CI (lint y EX-4) | Maycol Celi |
+| 10 | Conclusiones, recomendaciones y cierre | 1 min | Las 5 conclusiones con cifras, recomendaciones y limitaciones | Maycol Celi |
 | — | Preguntas | 2 min | Sección 4 de esta guía | Todos |
 
-Reparto sugerido; el equipo puede cambiarlo. Carga aproximada: Maycol Celi 4 min, Rubén Bustos 5 min, Andres Espinosa 4 min y Danny Tiupul 5 min.
+Reparto sugerido; el equipo puede cambiarlo. Carga aproximada: Maycol Celi 5 min, Rubén Bustos 4,5 min, Andres Espinosa 4,5 min y Danny Tiupul 4 min (18 min en total). Las diapositivas están en [`exposicion/presentacion.html`](exposicion/presentacion.html) y [`exposicion/presentacion.pdf`](exposicion/presentacion.pdf), con el mismo reparto.
 
 ## 2. Guion de la demo en vivo
 
