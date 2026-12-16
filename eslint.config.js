@@ -16,6 +16,7 @@ module.exports = [
       'frontend/**',
       'e2e/**',
       'pruebas/**',
+      'docs/**',
     ],
   },
   js.configs.recommended,
