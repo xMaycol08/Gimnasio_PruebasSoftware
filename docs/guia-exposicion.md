@@ -22,6 +22,22 @@ Guion para presentar el informe ([`informe-parcial-2.md`](informe-parcial-2.md))
 
 Reparto sugerido; el equipo puede cambiarlo. Carga aproximada: Maycol Celi 5 min, Rubén Bustos 4,5 min, Andres Espinosa 4,5 min y Danny Tiupul 4 min (18 min en total). Las diapositivas están en [`exposicion/presentacion.html`](exposicion/presentacion.html) y [`exposicion/presentacion.pdf`](exposicion/presentacion.pdf), con el mismo reparto.
 
+**Atajos de las diapositivas.** Ábrelas en Chrome o Edge desde la carpeta del repositorio (las capturas se cargan desde `docs/img/`).
+
+| Tecla | Acción |
+|---|---|
+| ← → (también Re Pág, Av Pág y Espacio) | Diapositiva anterior o siguiente |
+| Inicio / Fin | Primera o última diapositiva |
+| F | Pantalla completa |
+| N | Notas del orador |
+| Z o clic en una captura | Visor ampliado: clic o rueda para 1x / 2x y arrastrar; ← → otra imagen; Esc o clic fuera para cerrar |
+| 1 a 6 | Pantalla de la galería de la diapositiva 8 |
+| O | Vista general de las 15 diapositivas |
+| T | Cronómetro con el tiempo total y el de la diapositiva (ámbar al pasarse del asignado) |
+| ? | Panel con todos los atajos |
+
+Para regenerar el PDF después de editarlas: `node docs/exposicion/exportar-pdf.js`, desde la raíz del repositorio. El PDF sale sin animaciones, con las cifras finales y la diapositiva 8 como rejilla de las 6 capturas.
+
 ## 2. Guion de la demo en vivo
 
 Antes de empezar, con 3 terminales abiertas en la raíz del repositorio y el `.env` ya configurado. Un comando por línea.

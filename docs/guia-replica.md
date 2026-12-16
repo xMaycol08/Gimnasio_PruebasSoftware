@@ -1198,4 +1198,18 @@ Pestañas útiles: *Overall Code* (todo el proyecto) frente a *New Code* (lo que
 
 - Informe del parcial con las evidencias de las fases F0 a F7: [`informe-parcial-2.md`](informe-parcial-2.md) (capturas en [`img/`](img/)).
 - Guion de la exposición, demo en vivo, plan B, preguntas probables y checklist: [`guia-exposicion.md`](guia-exposicion.md).
-- Diapositivas: [`exposicion/presentacion.html`](exposicion/presentacion.html) (flechas para avanzar, F pantalla completa, N notas del orador). Para regenerar el PDF después de editarlas: `node docs/exposicion/exportar-pdf.js` (usa Playwright y Chromium, ya instalados).
+- Diapositivas: [`exposicion/presentacion.html`](exposicion/presentacion.html), un solo archivo sin dependencias externas que carga las capturas de [`img/`](img/). Atajos:
+
+| Tecla | Acción |
+|---|---|
+| ← → (también Re Pág, Av Pág y Espacio) | Diapositiva anterior o siguiente |
+| Inicio / Fin | Primera o última diapositiva |
+| F | Pantalla completa |
+| N | Notas del orador |
+| Z o clic en una captura | Visor ampliado: clic o rueda para 1x / 2x y arrastrar; ← → otra imagen; Esc o clic fuera para cerrar |
+| 1 a 6 | Pantalla de la galería de la diapositiva 8 |
+| O | Vista general de las 15 diapositivas |
+| T | Cronómetro con el tiempo total y el de la diapositiva (ámbar al pasarse del asignado) |
+| ? | Panel con todos los atajos |
+
+- Para regenerar el PDF después de editarlas: `node docs/exposicion/exportar-pdf.js`, desde la raíz (usa Playwright y Chromium, ya instalados). Exporta en modo impresión y sin animaciones: 15 páginas de 1920 × 1080, cifras finales y la diapositiva 8 como rejilla de 6 capturas.
