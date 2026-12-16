@@ -1149,7 +1149,7 @@ Pestañas útiles: *Overall Code* (todo el proyecto) frente a *New Code* (lo que
 | `e2e` (después de los dos) | Postgres 16 como *service container* → `schema.sql` + migraciones 001 y 002 con `psql` → `npm run seed:admin` → `npx playwright install --with-deps chromium firefox` → API y `ng serve` en segundo plano → `npm run e2e` → artefacto `reporte-playwright` con `if: always()` | alguna prueba E2E falla o quedan datos E2E |
 
 - Secretos (*Settings → Secrets and variables → Actions*): `E2E_POSTGRES_PASSWORD` (solo letras y números, va dentro de `DATABASE_URL`) y `E2E_ADMIN_PASSWORD`. Variable opcional `E2E_ADMIN_EMAIL`. `JWT_SECRET` se genera al azar en cada ejecución y se enmascara. El archivo no tiene ningún valor real.
-- **El lint del back no entra en `frontend/`, `e2e/` ni `pruebas/`** (ignores globales en `eslint.config.js` de la raíz). ESLint 10 usa la config más cercana a cada archivo: al entrar en `frontend/` cargaba su `eslint.config.js`, que requiere `typescript-eslint`, instalado solo en `frontend/node_modules`. En el job `back` (que solo instala la raíz) fallaba con `Cannot find module 'typescript-eslint'`; en local pasaba porque esa carpeta existe. El front se revisa con `ng lint` en su propio job.
+- **El lint del back no entra en `frontend/`, `e2e/` ni `pruebas/`** (ignores globales en `eslint.config.js` de la raíz). ESLint 10 usa la config más cercana a cada archivo: al entrar en `frontend/` cargaba su `eslint.config.js`, que requiere `typescript-eslint`, instalado solo en `frontend/node_modules`. En el job `back` (que solo instala la raíz) fallaba con `Cannot find module 'typescript-eslint'`; en local pasaba porque esa carpeta existe. El front se revisa con `ng lint` en su propio job. También se excluye `docs/`: `docs/exposicion/exportar-pdf.js` es un script auxiliar de la presentación con código que corre en el navegador (`document`) y mensajes de consola, no código del back.
 - El job `e2e` usa `TZ=America/Guayaquil` y `APP_TZ=America/Guayaquil` para que navegador, helpers de Node y API compartan el mismo «hoy».
 - **JMeter y ZAP no van en el CI**: son pruebas largas (5 a 20 min por perfil), sus números solo valen en una máquina estable y el escaneo activo ataca la API a propósito. Se ejecutan a demanda con `pruebas/jmeter/scripts/ejecutar-perfil.ps1` y `pruebas/zap/scripts/ejecutar-zap.ps1`.
 - Validación local: el YAML se cargó con `js-yaml` y se comprobó que cada `npm run` del archivo existe en el `package.json` correspondiente. GitHub Actions no se puede ejecutar en local.
@@ -1198,3 +1198,18 @@ Pestañas útiles: *Overall Code* (todo el proyecto) frente a *New Code* (lo que
 
 - Informe del parcial con las evidencias de las fases F0 a F7: [`informe-parcial-2.md`](informe-parcial-2.md) (capturas en [`img/`](img/)).
 - Guion de la exposición, demo en vivo, plan B, preguntas probables y checklist: [`guia-exposicion.md`](guia-exposicion.md).
+- Diapositivas: [`exposicion/presentacion.html`](exposicion/presentacion.html), un solo archivo sin dependencias externas que carga las capturas de [`img/`](img/). Atajos:
+
+| Tecla | Acción |
+|---|---|
+| ← → (también Re Pág, Av Pág y Espacio) | Diapositiva anterior o siguiente |
+| Inicio / Fin | Primera o última diapositiva |
+| F | Pantalla completa |
+| N | Notas del orador |
+| Z o clic en una captura | Visor ampliado: clic o rueda para 1x / 2x y arrastrar; ← → otra imagen; Esc o clic fuera para cerrar |
+| 1 a 6 | Pantalla de la galería de la diapositiva 8 |
+| O | Vista general de las 15 diapositivas |
+| T | Cronómetro con el tiempo total y el de la diapositiva (ámbar al pasarse del asignado) |
+| ? | Panel con todos los atajos |
+
+- Para regenerar el PDF después de editarlas: `node docs/exposicion/exportar-pdf.js`, desde la raíz (usa Playwright y Chromium, ya instalados). Exporta en modo impresión y sin animaciones: 15 páginas de 1920 × 1080, cifras finales y la diapositiva 8 como rejilla de 6 capturas.

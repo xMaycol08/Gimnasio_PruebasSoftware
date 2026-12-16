@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pruebas de un sistema de gestión de gimnasio · Segundo parcial</title>
+<style>
+  :root {
+    --texto: #0f172a;
+    --suave: #475569;
+    --linea: #e2e8f0;
+    --panel: #f1f5f9;
+    --acento: #0f766e;
+    --acento-claro: #14b8a6;
+    --acento-suave: #ccfbf1;
+    --mal: #b91c1c;
+    --mal-suave: #fee2e2;
+    --aviso: #92400e;
+    --aviso-suave: #fef3c7;
+    --sombra: 0 1px 2px rgba(15, 23, 42, .06), 0 10px 30px rgba(15, 23, 42, .08);
+    --curva: cubic-bezier(.2, .7, .2, 1);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0b1220; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--texto); overflow: hidden;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+
+  /* ---------- Escenario y diapositivas ---------- */
+  #escenario {
+    position: absolute; top: 50%; left: 50%;
+    width: 1920px; height: 1080px; overflow: hidden;
+    transform-origin: center center;
+  }
+  .diapo {
+    position: absolute; inset: 0; width: 1920px; height: 1080px;
+    background: linear-gradient(160deg, #ffffff 0%, #f6faf9 55%, #eef5f4 100%);
+    padding: 78px 110px 120px 128px;
+    display: flex; flex-direction: column;
+    opacity: 0; visibility: hidden;
+    transition: opacity 360ms ease, transform 360ms var(--curva), visibility 0s linear 360ms;
+  }
+  .diapo.activa {
+    opacity: 1; visibility: visible;
+    transition: opacity 360ms ease, transform 360ms var(--curva), visibility 0s;
+  }
+  .diapo::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 18px; background: var(--quien, var(--acento));
+  }
+
+  #progreso {
+    position: absolute; top: 0; left: 0; height: 6px; width: 0; z-index: 30;
+    background: linear-gradient(90deg, var(--acento-claro), var(--acento));
+    transition: width 400ms var(--curva);
+  }
+
+  /* ---------- Tipografía ---------- */
+  h1 { font-size: 72px; line-height: 1.08; margin: 0 0 10px; letter-spacing: -1px; font-weight: 800; }
+  h2 {
+    display: flex; align-items: center; gap: 14px;
+    font-size: 26px; font-weight: 700; color: var(--acento); margin: 0 0 14px;
+    text-transform: uppercase; letter-spacing: 3px;
+  }
+  .ico { width: 40px; height: 40px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  h2 .ico { padding: 6px; border-radius: 10px; background: var(--acento-suave); width: 44px; height: 44px; }
+  .cuenta { display: inline-block; font-variant-numeric: tabular-nums; }
+
+  /* ---------- Rejilla de contenido ---------- */
+  .cuerpo { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 64px; margin-top: 36px; min-height: 0; }
+  .cuerpo.ancho-izq { grid-template-columns: 1.15fr 1fr; }
+  .cuerpo.ancho-der { grid-template-columns: 0.8fr 1.2fr; }
+  .cuerpo.captura { grid-template-columns: 0.68fr 1.32fr; gap: 52px; }
+  .cuerpo.una { grid-template-columns: 1fr; }
+  .col { display: flex; flex-direction: column; gap: 28px; min-height: 0; min-width: 0; }
+
+  ul.puntos { margin: 0; padding: 0; list-style: none; }
+  ul.puntos li { font-size: 36px; line-height: 1.3; margin: 0 0 20px; padding-left: 46px; position: relative; }
+  ul.puntos li::before {
+    content: ""; position: absolute; left: 4px; top: 15px; width: 18px; height: 18px; border-radius: 6px;
+    background: var(--acento); transform: rotate(45deg) scale(.8);
+  }
+  ul.puntos li.mal::before { background: var(--mal); }
+  .captura ul.puntos li { font-size: 32px; }
+  .captura .dato .etiqueta { font-size: 28px; }
+
+  /* ---------- Tarjetas de dato ---------- */
+  .dato {
+    position: relative; background: #fff; border-radius: 20px; padding: 26px 34px 26px 40px;
+    box-shadow: var(--sombra); overflow: hidden;
+  }
+  .dato::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: var(--acento); }
+  .dato::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 100% 0%, rgba(20, 184, 166, .14), transparent 55%);
+  }
+  .dato .valor { font-size: 104px; font-weight: 800; line-height: 1; color: var(--acento); letter-spacing: -2px; font-variant-numeric: tabular-nums; }
+  .dato .valor.chico { font-size: 76px; white-space: nowrap; }
+  .dato .etiqueta { font-size: 30px; margin-top: 12px; color: var(--texto); }
+  .dato.mal::before { background: var(--mal); }
+  .dato.mal::after { background: radial-gradient(circle at 100% 0%, rgba(185, 28, 28, .12), transparent 55%); }
+  .dato.mal .valor { color: var(--mal); }
+  .cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .cifras .dato { padding: 24px 26px 24px 34px; }
+  .cifras .dato .valor { font-size: 96px; }
+
+  /* ---------- Capturas ---------- */
+  figure { margin: 0; display: flex; flex-direction: column; min-height: 0; min-width: 0; flex: 1; }
+  .marco { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .marco img {
+    display: block; max-width: 100%; max-height: calc(100% - 52px); border-radius: 14px; background: #fff;
+    border: 1px solid var(--linea); box-shadow: 0 2px 4px rgba(15, 23, 42, .06), 0 18px 40px rgba(15, 23, 42, .14);
+    cursor: zoom-in; transition: transform 250ms var(--curva), box-shadow 250ms;
+  }
+  .marco img:hover { transform: translateY(-3px); box-shadow: 0 4px 8px rgba(15, 23, 42, .08), 0 24px 50px rgba(15, 23, 42, .18); }
+  figcaption { font-size: 24px; color: var(--suave); margin-top: 14px; text-align: center; }
+
+  /* ---------- Tablas ---------- */
+  table {
+    border-collapse: separate; border-spacing: 0; width: 100%; font-size: 28px;
+    background: #fff; border-radius: 16px; overflow: hidden; box-shadow: var(--sombra);
+  }
+  th { text-align: left; background: var(--panel); color: var(--suave); font-weight: 700; font-size: 22px; text-transform: uppercase; letter-spacing: 1px; }
+  th, td { padding: 12px 18px; border-bottom: 1px solid var(--linea); }
+  tr:last-child > td, tr:last-child > th { border-bottom: none; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .etq { display: inline-block; padding: 3px 14px; border-radius: 999px; font-size: 22px; font-weight: 700; white-space: nowrap; }
+  .ok { background: var(--acento-suave); color: #115e59; }
+  .ko { background: var(--mal-suave); color: var(--mal); }
+  .med { background: var(--aviso-suave); color: var(--aviso); }
+  .fuente { font-size: 22px; color: var(--suave); }
+
+  /* ---------- Pie ---------- */
+  .pie {
+    position: absolute; left: 128px; right: 110px; bottom: 34px;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    font-size: 24px; color: var(--suave); border-top: 2px solid var(--linea); padding-top: 16px;
+  }
+  .pie .quien { font-weight: 700; color: var(--quien, var(--acento)); }
+  .pie .num { justify-self: end; font-variant-numeric: tabular-nums; }
+  .puntos-nav { display: flex; gap: 8px; align-items: center; }
+  .puntos-nav i { display: block; width: 10px; height: 10px; border-radius: 5px; background: #cbd5e1; }
+  .puntos-nav i.act { width: 30px; background: var(--quien, var(--acento)); }
+
+  /* ---------- Arquitectura (diapositiva 2) ---------- */
+  .arquitectura { display: flex; align-items: stretch; gap: 0; margin-top: 6px; }
+  .caja {
+    flex: 1; background: #fff; border: 2px solid #99f6e4; border-radius: 20px; padding: 22px 24px;
+    text-align: center; box-shadow: var(--sombra);
+  }
+  .caja .ico { width: 46px; height: 46px; color: var(--acento); display: block; margin: 0 auto 8px; }
+  .caja b { display: block; font-size: 34px; }
+  .caja span { font-size: 24px; color: var(--suave); }
+  .conector { width: 170px; flex: none; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; padding: 0 12px; }
+  .conector .rotulo { font-size: 22px; font-weight: 700; color: var(--acento); letter-spacing: 1px; min-height: 28px; }
+  .via { position: relative; width: 100%; height: 8px; border-radius: 4px; overflow: visible;
+    background: repeating-linear-gradient(90deg, var(--acento) 0 16px, transparent 16px 28px);
+    background-size: 28px 8px; animation: flujo 900ms linear infinite; }
+  .via::after { content: ""; position: absolute; right: -6px; top: 50%; transform: translateY(-50%);
+    border-left: 18px solid var(--acento); border-top: 12px solid transparent; border-bottom: 12px solid transparent; }
+  .via.vuelta { background-image: repeating-linear-gradient(90deg, #94a3b8 0 10px, transparent 10px 22px); background-size: 22px 8px; height: 6px; animation: flujo-vuelta 1300ms linear infinite; }
+  .via.vuelta::after { right: auto; left: -6px; border-left: none; border-right: 14px solid #94a3b8; border-top-width: 9px; border-bottom-width: 9px; }
+  @keyframes flujo { to { background-position: 28px 0; } }
+  @keyframes flujo-vuelta { to { background-position: -22px 0; } }
+
+  /* ---------- Galería (diapositiva 8) ---------- */
+  .galeria { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 18px; margin-top: 26px; }
+  .galeria .principal { flex: 1; min-height: 0; }
+  .galeria .principal img.cambia { animation: cambio 320ms var(--curva); }
+  @keyframes cambio { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
+  .galeria figcaption { margin-top: 10px; }
+  .tira { display: flex; gap: 18px; justify-content: center; }
+  .tira button {
+    position: relative; width: 210px; height: 112px; padding: 0; border-radius: 12px; overflow: hidden; cursor: pointer;
+    border: 3px solid transparent; background: #fff; box-shadow: var(--sombra); font: inherit;
+    transition: transform 200ms var(--curva), border-color 200ms;
+  }
+  .tira button:hover { transform: translateY(-3px); }
+  .tira button.sel { border-color: var(--acento); }
+  .tira img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
+  .tira button span {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 8px; text-align: left;
+    font-size: 18px; font-weight: 600; color: #fff; background: rgba(15, 23, 42, .78);
+  }
+  .rejilla-impresion { display: none; }
+
+  /* ---------- Portada y cierre ---------- */
+  .oscura {
+    background: linear-gradient(125deg, #031d1c 0%, #063b38 38%, #0d5f59 72%, #042f2e 100%);
+    background-size: 280% 280%; animation: degradado 26s ease-in-out infinite alternate;
+    color: #f0fdfa;
+  }
+  .oscura::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: radial-gradient(rgba(204, 251, 241, .16) 1.6px, transparent 2px);
+    background-size: 46px 46px; animation: puntos 60s linear infinite;
+    -webkit-mask-image: linear-gradient(100deg, transparent 15%, #000 85%); mask-image: linear-gradient(100deg, transparent 15%, #000 85%);
+  }
+  .oscura > * { position: relative; z-index: 1; }
+  .oscura > .pie, .oscura > .notas { position: absolute; }
+  .oscura h2 { color: #5eead4; }
+  .oscura h2 .ico { background: rgba(94, 234, 212, .14); }
+  .oscura .pie { color: #a7f3d0; border-top-color: rgba(204, 251, 241, .25); }
+  .oscura .pie .quien { color: #5eead4; }
+  .oscura .puntos-nav i { background: rgba(204, 251, 241, .3); }
+  .oscura .puntos-nav i.act { background: #5eead4; }
+  @keyframes degradado { from { background-position: 0% 40%; } to { background-position: 100% 60%; } }
+  @keyframes puntos { to { background-position: 460px 230px; } }
+  .portada { justify-content: center; }
+  .portada h1 { font-size: 96px; max-width: 1500px; letter-spacing: -2px; }
+  .portada .sub { font-size: 40px; color: #99f6e4; margin: 14px 0 56px; }
+  .portada .datos { font-size: 32px; line-height: 1.65; color: #e6fffa; }
+  .portada .datos b { color: #fff; }
+
+  /* ---------- Animaciones de entrada ---------- */
+  @keyframes aparecer { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  @keyframes pulso { 0% { transform: scale(1); } 45% { transform: scale(1.14); } 100% { transform: scale(1); } }
+  @keyframes pulso-mal { 0% { box-shadow: var(--sombra); } 45% { box-shadow: 0 0 0 10px rgba(185, 28, 28, .18), var(--sombra); } 100% { box-shadow: var(--sombra); } }
+  .diapo.activa .entra { animation: aparecer 380ms var(--curva) var(--d, 0ms) both; }
+  .diapo.activa .etq { animation: pulso 460ms ease-out 330ms 1 both; }
+  .diapo.activa .dato.mal.entra { animation: aparecer 380ms var(--curva) var(--d, 0ms) both, pulso-mal 520ms ease-out calc(var(--d, 0ms) + 260ms) 1; }
+
+  /* ---------- Notas del orador ---------- */
+  .notas {
+    display: none; position: absolute; left: 128px; right: 110px; bottom: 104px;
+    background: #0f172a; color: #f8fafc; font-size: 28px; line-height: 1.45; padding: 26px 34px; border-radius: 16px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, .35); z-index: 5;
+  }
+  .notas::before { content: "Notas del orador"; display: block; font-size: 20px; text-transform: uppercase; letter-spacing: 2px; color: #5eead4; margin-bottom: 8px; }
+  body.ver-notas .diapo.activa .notas { display: block; }
+
+  /* ---------- Vista general (O) y atajos (?) ---------- */
+  #vista, #atajos { position: absolute; inset: 0; z-index: 40; background: rgba(2, 12, 12, .94); color: #f0fdfa; }
+  #vista[hidden], #atajos[hidden], #visor[hidden], #crono[hidden] { display: none; }
+  #vista { padding: 60px 90px; }
+  #vista h3, #atajos h3 { margin: 0 0 28px; font-size: 34px; letter-spacing: 2px; text-transform: uppercase; color: #5eead4; }
+  .rejilla-vista { display: grid; grid-template-columns: repeat(5, 320px); gap: 26px 28px; justify-content: center; }
+  .mini { position: relative; width: 320px; height: 180px; padding: 0; border: 3px solid transparent; border-radius: 10px; overflow: hidden; cursor: pointer; background: #fff; text-align: left; font: inherit; }
+  .mini:hover, .mini:focus-visible { border-color: #5eead4; outline: none; }
+  .mini.actual { border-color: #f59e0b; }
+  .mini .diapo { transform: scale(.16667) !important; transform-origin: 0 0; opacity: 1; visibility: visible; transition: none; }
+  .mini .diapo *, .mini .diapo::after, .mini .diapo { animation: none !important; }
+  .mini .diapo .entra { opacity: 1; }
+  .mini > b { position: absolute; left: 8px; top: 6px; z-index: 2; font-size: 18px; background: rgba(15, 23, 42, .8); color: #fff; padding: 1px 9px; border-radius: 8px; }
+  #atajos { display: flex; align-items: center; justify-content: center; }
+  #atajos[hidden] { display: none; }
+  #atajos .tarjeta { background: #0f172a; border: 1px solid #1e3a3a; border-radius: 22px; padding: 44px 56px; width: 1240px; box-shadow: 0 30px 80px rgba(0, 0, 0, .5); }
+  #atajos table { background: transparent; box-shadow: none; font-size: 28px; color: #e2e8f0; }
+  #atajos td { border-bottom: 1px solid #1e293b; padding: 10px 14px; }
+  #atajos kbd { display: inline-block; min-width: 46px; text-align: center; padding: 2px 12px; margin: 0 4px 0 0; border-radius: 8px; background: #1e293b; border: 1px solid #334155; border-bottom-width: 3px; font-family: inherit; font-weight: 700; color: #fff; }
+
+  /* ---------- Visor de capturas (Z) ---------- */
+  #visor { position: fixed; inset: 0; z-index: 100; background: rgba(2, 8, 14, .94); display: flex; flex-direction: column; animation: visor-in 220ms ease; }
+  @keyframes visor-in { from { opacity: 0; } to { opacity: 1; } }
+  #visor .lienzo { position: relative; flex: 1; overflow: hidden; }
+  #visor img {
+    position: absolute; left: 50%; top: 50%; max-width: none; border-radius: 8px; background: #fff;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .5); cursor: zoom-in; user-select: none; -webkit-user-drag: none;
+    transition: width 240ms var(--curva), height 240ms var(--curva);
+  }
+  #visor.zoom2 img { cursor: grab; }
+  #visor.arrastrando img { cursor: grabbing; transition: none; }
+  #visor .barra { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 14px 28px 18px; color: #e2e8f0; font-size: 18px; }
+  #visor .barra b { color: #fff; }
+  #visor .barra .ayuda-visor { color: #94a3b8; white-space: nowrap; }
+  #visor .cerrar { position: absolute; top: 14px; right: 18px; z-index: 2; width: 48px; height: 48px; border-radius: 24px; border: none; background: rgba(255, 255, 255, .12); color: #fff; font-size: 30px; line-height: 1; cursor: pointer; }
+  #visor .cerrar:hover { background: rgba(255, 255, 255, .24); }
+
+  /* ---------- Cronómetro (T) ---------- */
+  #crono {
+    position: fixed; top: 14px; right: 16px; z-index: 90; display: flex; gap: 18px; padding: 8px 16px;
+    border-radius: 12px; background: rgba(15, 23, 42, .86); color: #e2e8f0; font-size: 16px; font-variant-numeric: tabular-nums;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .3);
+  }
+  #crono b { color: #fff; }
+  #crono.pasado { background: rgba(180, 83, 9, .95); }
+  #ayuda { position: fixed; right: 16px; bottom: 10px; color: #94a3b8; font-size: 14px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+
+  /* ---------- Impresión y PDF ---------- */
+  @page { size: 1920px 1080px; margin: 0; }
+  @media print {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    html, body { background: #fff; overflow: visible; height: auto; }
+    #escenario { position: static; transform: none !important; width: 1920px; height: auto; overflow: visible; }
+    .diapo {
+      position: relative; opacity: 1 !important; visibility: visible !important; transform: none !important;
+      break-after: page; page-break-after: always; overflow: hidden;
+    }
+    .diapo:last-of-type { break-after: auto; page-break-after: auto; }
+    .entra { opacity: 1 !important; transform: none !important; }
+    .notas, #ayuda, #visor, #crono, #vista, #atajos, #progreso, .galeria { display: none !important; }
+    .rejilla-impresion { display: grid !important; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 22px; flex: 1; min-height: 0; margin-top: 30px; }
+    .rejilla-impresion figcaption { margin-top: 8px; }
+    .rejilla-impresion .marco { justify-content: flex-start; }
+    .rejilla-impresion .marco img { width: 100%; height: 300px; max-height: none; object-fit: contain; background: #f8fafc; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-matraz" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></symbol>
+  <symbol id="i-capas" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-lista" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 6l1.2 1.2L7.5 5M4 12l1.2 1.2L7.5 11M4 18l1.2 1.2L7.5 17"/></symbol>
+  <symbol id="i-bicho" viewBox="0 0 24 24"><ellipse cx="12" cy="13.5" rx="5" ry="6.5"/><path d="M12 7v13M7 11H3M7 16H3M17 11h4M17 16h4M9 4l1.5 2.5M15 4l-1.5 2.5"/></symbol>
+  <symbol id="i-ventana" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6.5 6.5h.01M9 6.5h.01"/></symbol>
+  <symbol id="i-velocimetro" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4.5-6"/><circle cx="12" cy="18" r="1.2"/></symbol>
+  <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-insignia" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
+  <symbol id="i-ciclo" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5M4 3.5v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5M20 20.5v-4h-4"/></symbol>
+  <symbol id="i-bandera" viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2.5 4.5L17 13H5"/></symbol>
+  <symbol id="i-foco" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="i-dialogo" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
+  <symbol id="i-servidor" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="7" rx="1.5"/><rect x="4" y="13.5" width="16" height="7" rx="1.5"/><path d="M8 7h.01M8 17h.01"/></symbol>
+  <symbol id="i-base" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="2.5"/><path d="M5 5.5v13c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-13M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></symbol>
+</svg>
+
+<div id="escenario">
+<div id="progreso"></div>
+
+<!-- 1. Portada -->
+<section class="diapo portada oscura" data-quien="Maycol Celi" data-min="0,5 min">
+  <h2><svg class="ico"><use href="#i-matraz"/></svg>Pruebas de Software · Segundo parcial</h2>
+  <h1>Pruebas de un sistema de gestión de gimnasio</h1>
+  <p class="sub">API REST + front-end Angular, probados de la unidad al sistema completo</p>
+  <div class="datos">
+    Universidad de las Fuerzas Armadas ESPE · Carrera de Software · NRC 36843<br>
+    Docente: Ing. Luis Castillo, Mgtr.<br>
+    <b>Maycol Celi · Rubén Bustos · Andres Espinosa · Danny Tiupul</b>
+  </div>
+  <div class="notas">Buenos días. Presentamos las pruebas del Sistema de Gestión de Gimnasio, que ahora tiene una API con JWT y un front-end en Angular conectado a ella. Mostraremos cómo se probó en todos los niveles: unitarias, integración, E2E, rendimiento, seguridad, análisis estático e integración continua. Cada integrante presenta una parte, en el orden que indica el pie de cada diapositiva.</div>
+</section>
+
+<!-- 2. Alcance, arquitectura y stack -->
+<section class="diapo" data-quien="Maycol Celi" data-min="1 min">
+  <h2><svg class="ico"><use href="#i-capas"/></svg>Alcance y arquitectura</h2>
+  <h1>Del back del parcial 1 al sistema completo</h1>
+  <div class="cuerpo una">
+    <div class="col">
+      <div class="arquitectura">
+        <div class="caja"><svg class="ico"><use href="#i-ventana"/></svg><b>Front Angular 22</b><span>localhost:4200</span></div>
+        <div class="conector"><span class="rotulo">JWT</span><div class="via"></div><div class="via vuelta"></div></div>
+        <div class="caja"><svg class="ico"><use href="#i-servidor"/></svg><b>API Express 4.22</b><span>auth, clientes, membresías, pagos, accesos, reportes</span></div>
+        <div class="conector"><span class="rotulo"></span><div class="via"></div><div class="via vuelta"></div></div>
+        <div class="caja"><svg class="ico"><use href="#i-base"/></svg><b>PostgreSQL 16</b><span>Docker en local y en el CI</span></div>
+      </div>
+      <table>
+        <tr><th>Nivel</th><th>Herramienta</th><th>Nivel</th><th>Herramienta</th></tr>
+        <tr><td>Unitarias e integración (back)</td><td>Jest 30 + Supertest + pg-mem</td><td>Rendimiento</td><td>Apache JMeter 5.6.3</td></tr>
+        <tr><td>Unitarias (front)</td><td>Vitest 5</td><td>Seguridad (DAST)</td><td>OWASP ZAP 2.17.0</td></tr>
+        <tr><td>E2E</td><td>Playwright 1.66 (Chromium y Firefox)</td><td>Calidad estática</td><td>SonarQube 26.9</td></tr>
+        <tr><td colspan="2">Objetivo: cobertura ≥ 90 % en back y front</td><td>Integración continua</td><td>GitHub Actions</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="notas">En el parcial 1 el alcance era solo el back-end, con cobertura del 70 %. Ahora la API tiene login con JWT y un front en Angular 22 que la consume en cada pantalla. Los objetivos fueron: 90 % de cobertura en los dos lados, casos válidos y erróneos para cada endpoint, flujos E2E en dos navegadores, estrés con JMeter, seguridad con ZAP y todo verificado en GitHub Actions. Las pruebas de rendimiento y seguridad se hicieron contra PostgreSQL local, nunca contra una base remota.</div>
+</section>
+
+<!-- 3. Plan y trazabilidad -->
+<section class="diapo" data-quien="Rubén Bustos" data-min="1,5 min">
+  <h2><svg class="ico"><use href="#i-lista"/></svg>Plan y trazabilidad</h2>
+  <h1>Cada endpoint, con caso válido y erróneo</h1>
+  <div class="cuerpo ancho-izq">
+    <div class="col">
+      <div class="cifras">
+        <div class="dato"><div class="valor" data-contar>26</div><div class="etiqueta">endpoints</div></div>
+        <div class="dato"><div class="valor" data-contar>106</div><div class="etiqueta">casos de prueba</div></div>
+        <div class="dato"><div class="valor" data-contar>50</div><div class="etiqueta">requisitos</div></div>
+      </div>
+      <ul class="puntos">
+        <li>Matriz requisito → caso → herramienta → archivo</li>
+        <li>30 requisitos funcionales y 20 no funcionales</li>
+        <li>Ningún caso pendiente; 8 de 8 criterios de aceptación cumplidos</li>
+      </ul>
+    </div>
+    <div class="col">
+      <table>
+        <tr><th>Módulo</th><th class="n">Casos</th></tr>
+        <tr><td>Sistema (CP-SYS)</td><td class="n">11</td></tr>
+        <tr><td>Autenticación (CP-AUTH)</td><td class="n">18</td></tr>
+        <tr><td>Clientes (CP-CLI)</td><td class="n">23</td></tr>
+        <tr><td>Membresías (CP-MEM)</td><td class="n">15</td></tr>
+        <tr><td>Pagos (CP-PAG)</td><td class="n">15</td></tr>
+        <tr><td>Accesos (CP-ACC)</td><td class="n">15</td></tr>
+        <tr><td>Reportes (CP-REP)</td><td class="n">9</td></tr>
+        <tr><th>Total</th><th class="n">106</th></tr>
+      </table>
+      <div class="fuente">Fuente: plan de pruebas (secciones 1.3, 3 y 9) y matriz de trazabilidad</div>
+    </div>
+  </div>
+  <div class="notas">El plan sale de leer el código real: 26 endpoints y 106 casos de prueba repartidos por módulo. Cada endpoint tiene al menos un caso válido, uno erróneo y una fila en la matriz de trazabilidad. La matriz relaciona 50 requisitos, 30 funcionales y 20 no funcionales, con su caso, herramienta y archivo; al cerrar no quedó ningún caso pendiente. Los ocho criterios de aceptación del plan se cumplieron.</div>
+</section>
+
+<!-- 4. Corrección del parcial 1 y bug de hora -->
+<section class="diapo" data-quien="Rubén Bustos" data-min="2 min">
+  <h2><svg class="ico"><use href="#i-bicho"/></svg>Corrección del parcial 1 y bug de hora</h2>
+  <h1>8 defectos corregidos, cada uno con su prueba</h1>
+  <div class="cuerpo ancho-der">
+    <div class="col">
+      <div class="dato"><div class="valor chico" data-contar>175 → 359</div><div class="etiqueta">pruebas (17 fallaban antes, 0 después)</div></div>
+      <div class="dato"><div class="valor chico" data-contar>70,52 → 96,86 %</div><div class="etiqueta">cobertura de sentencias</div></div>
+      <ul class="puntos">
+        <li>Bug de hora: a las 19:00 la entrada daba 422; ahora 201</li>
+      </ul>
+    </div>
+    <div class="col">
+      <table>
+        <tr><th>Módulo</th><th>Defecto corregido</th></tr>
+        <tr><td>Pagos</td><td>El día del vencimiento no era vigente</td></tr>
+        <tr><td>Pagos</td><td>PENDIENTE o ANULADO daban vigencia</td></tr>
+        <tr><td>Clientes</td><td>Cédulas de 9 u 11 dígitos aceptadas</td></tr>
+        <tr><td>Clientes</td><td>Email duplicado con otras mayúsculas</td></tr>
+        <tr><td>Membresías</td><td>Precio 0 aceptado</td></tr>
+        <tr><td>Membresías</td><td>Nombre sin normalizar</td></tr>
+        <tr><td>Accesos</td><td>Doble entrada abierta</td></tr>
+        <tr><td>Accesos</td><td>Permanencia en horas, no en minutos</td></tr>
+      </table>
+      <div class="fuente">Fuente: correccion-parcial-1.md e informe, sección 5.2</div>
+    </div>
+  </div>
+  <div class="notas">Primero corregimos los ocho defectos intencionales del parcial 1, cada uno con una prueba que falla antes y pasa después. Las pruebas pasaron de 175, con 17 fallando, a 359 sin fallos, y la cobertura de sentencias de 70,52 a 96,86 %. Después encontramos un bug de hora: la entrada usaba el día UTC, así que en Ecuador, desde las 19:00, un cliente cuyo pago vencía ese día era rechazado con 422. Se corrigió con una sola «fecha de negocio» en la zona APP_TZ; en la fase roja fallaron 25 de 33 pruebas nuevas con TZ=UTC.</div>
+</section>
+
+<!-- 5. Jest -->
+<section class="diapo" data-quien="Andres Espinosa" data-min="1,5 min">
+  <h2><svg class="ico"><use href="#i-matraz"/></svg>Pruebas del back · Jest</h2>
+  <h1><span class="cuenta">537</span> pruebas, todas en verde</h1>
+  <div class="cuerpo captura">
+    <div class="col">
+      <div class="dato"><div class="valor" data-contar>98,09 %</div><div class="etiqueta">cobertura de sentencias (umbral 90 %)</div></div>
+      <ul class="puntos">
+        <li>Ramas 96,68 % · funciones 97,90 % · líneas 98,04 %</li>
+        <li>Unitarias, Supertest e integración con pg-mem</li>
+        <li>Pasan con TZ=UTC y TZ=America/Guayaquil</li>
+      </ul>
+    </div>
+    <figure>
+      <div class="marco"><img src="../img/reporte-jest.png" alt="Reporte HTML de cobertura de Jest"><figcaption>coverage/lcov-report/index.html · 12 de diciembre de 2026</figcaption></div>
+    </figure>
+  </div>
+  <div class="notas">El back tiene 537 pruebas en 63 archivos, sin fallos. La cobertura es 98,09 % de sentencias, 96,68 % de ramas, 97,90 % de funciones y 98,04 % de líneas, por encima del umbral de 90 % que hace fallar el comando y el CI. Hay pruebas unitarias con dobles, pruebas de routers con Supertest e integración con una base PostgreSQL en memoria (pg-mem). Las pruebas del bug de hora corren con dos zonas horarias del proceso para comprobar que el resultado no depende del servidor.</div>
+</section>
+
+<!-- 6. Vitest -->
+<section class="diapo" data-quien="Andres Espinosa" data-min="1 min">
+  <h2><svg class="ico"><use href="#i-matraz"/></svg>Pruebas del front · Vitest</h2>
+  <h1><span class="cuenta">455</span> pruebas con TDD</h1>
+  <div class="cuerpo captura">
+    <div class="col">
+      <div class="dato"><div class="valor" data-contar>100 %</div><div class="etiqueta">en sentencias, ramas, funciones y líneas</div></div>
+      <ul class="puntos">
+        <li>Ciclo rojo, verde y refactorización</li>
+        <li>Patrón AAA: Arrange, Act, Assert</li>
+        <li>Cada error HTTP con su prueba en la interfaz</li>
+      </ul>
+    </div>
+    <figure>
+      <div class="marco"><img src="../img/reporte-vitest.png" alt="Reporte de cobertura de Vitest"><figcaption>frontend/coverage/frontend/index.html · 12 de diciembre de 2026</figcaption></div>
+    </figure>
+  </div>
+  <div class="notas">El front se construyó con TDD desde el principio: primero la prueba en rojo, luego el código mínimo y después la refactorización. Cada prueba sigue el patrón AAA. Son 455 pruebas en 36 archivos con 100 % en las cuatro métricas. Simulamos la API con HttpTestingController, y cada respuesta de error, como 400, 401, 409 o 422, tiene su prueba de cómo se muestra al usuario.</div>
+</section>
+
+<!-- 7. Playwright -->
+<section class="diapo" data-quien="Andres Espinosa" data-min="2 min">
+  <h2><svg class="ico"><use href="#i-ventana"/></svg>Pruebas E2E · Playwright</h2>
+  <h1><span class="cuenta">102</span> de <span class="cuenta">102</span> en Chromium y Firefox</h1>
+  <div class="cuerpo captura">
+    <div class="col">
+      <div class="dato"><div class="valor">0 flaky</div><div class="etiqueta">50 pruebas por navegador + preparación y limpieza</div></div>
+      <ul class="puntos">
+        <li>FE-01: del alta del cliente a la asistencia</li>
+        <li>FE-02 a FE-04: pagos, catálogo y errores</li>
+        <li>Regresión de los 8 defectos del parcial 1</li>
+      </ul>
+    </div>
+    <figure>
+      <div class="marco"><img src="../img/reporte-playwright.png" alt="Reporte HTML de Playwright"><figcaption>e2e/playwright-report · corrida completa del 12 de diciembre de 2026</figcaption></div>
+    </figure>
+  </div>
+  <div class="notas">Playwright maneja un navegador real contra el front y la API, y levanta los dos servidores automáticamente. Hay un flujo válido completo, FE-01, que va del alta del cliente al reporte de asistencia; flujos de pagos y catálogo; un flujo de errores con 400, 404, 409 y 422; y la regresión de los ocho defectos del parcial 1. Son 50 pruebas por navegador, en Chromium y Firefox, más la preparación y la limpieza que dejan la base sin datos de prueba. Resultado: 102 de 102, sin pruebas inestables, en local y en el CI.</div>
+</section>
+
+<!-- 8. La app en vivo -->
+<section class="diapo" data-quien="Rubén Bustos" data-min="1 min">
+  <h2><svg class="ico"><use href="#i-ventana"/></svg>La aplicación</h2>
+  <h1>El front conectado a la API real</h1>
+  <div class="galeria">
+    <figure class="principal">
+      <div class="marco"><img src="../img/app-login.png" alt="Inicio de sesión"><figcaption>Inicio de sesión</figcaption></div>
+    </figure>
+    <div class="tira">
+      <button type="button" class="sel" data-src="../img/app-login.png" data-desc="Inicio de sesión"><img src="../img/app-login.png" alt=""><span>1 · Inicio de sesión</span></button>
+      <button type="button" data-src="../img/app-clientes.png" data-desc="Clientes"><img src="../img/app-clientes.png" alt=""><span>2 · Clientes</span></button>
+      <button type="button" data-src="../img/app-membresias.png" data-desc="Membresías"><img src="../img/app-membresias.png" alt=""><span>3 · Membresías</span></button>
+      <button type="button" data-src="../img/app-pagos.png" data-desc="Pagos"><img src="../img/app-pagos.png" alt=""><span>4 · Pagos</span></button>
+      <button type="button" data-src="../img/app-accesos.png" data-desc="Accesos"><img src="../img/app-accesos.png" alt=""><span>5 · Accesos</span></button>
+      <button type="button" data-src="../img/app-reportes.png" data-desc="Reportes de vencimientos y morosos"><img src="../img/app-reportes.png" alt=""><span>6 · Reportes</span></button>
+    </div>
+  </div>
+  <div class="rejilla-impresion">
+    <figure><div class="marco"><img src="../img/app-login.png" alt="Inicio de sesión"><figcaption>Inicio de sesión</figcaption></div></figure>
+    <figure><div class="marco"><img src="../img/app-clientes.png" alt="Clientes"><figcaption>Clientes</figcaption></div></figure>
+    <figure><div class="marco"><img src="../img/app-membresias.png" alt="Membresías"><figcaption>Membresías</figcaption></div></figure>
+    <figure><div class="marco"><img src="../img/app-pagos.png" alt="Pagos"><figcaption>Pagos</figcaption></div></figure>
+    <figure><div class="marco"><img src="../img/app-accesos.png" alt="Accesos"><figcaption>Accesos</figcaption></div></figure>
+    <figure><div class="marco"><img src="../img/app-reportes.png" alt="Reportes"><figcaption>Reportes de vencimientos y morosos</figcaption></div></figure>
+  </div>
+  <div class="notas">Estas son las pantallas reales, capturadas con datos de ejemplo que usan nuestros nombres y datos de contacto ficticios. Sin sesión, cualquier ruta lleva al login; después, cada pantalla consume la API con el token. En pagos se ven los estados Pagado y Pendiente; en accesos, quién está dentro; y en reportes, quién está por vencer y quién está moroso, todo calculado por el back. Si hay tiempo, lo mostramos en vivo.</div>
+</section>
+
+<!-- 9. JMeter -->
+<section class="diapo" data-quien="Danny Tiupul" data-min="2,5 min">
+  <h2><svg class="ico"><use href="#i-velocimetro"/></svg>Rendimiento · Apache JMeter</h2>
+  <h1>Carga aprobada; quiebre en 200 hilos</h1>
+  <div class="cuerpo ancho-der">
+    <div class="col">
+      <div class="dato mal"><div class="valor" data-contar>91,87 %</div><div class="etiqueta">de error en el pico: bcrypt (≈ 64 ms de CPU por login) en el único hilo de Node</div></div>
+      <ul class="puntos">
+        <li>Carrera en la entrada: 3 × 500 → 1 × 201 y 19 × 409</li>
+        <li class="mal">400 hilos: interrumpido por falta de memoria</li>
+      </ul>
+    </div>
+    <div class="col">
+      <table>
+        <tr><th>Perfil</th><th class="n">req/s</th><th class="n">p95</th><th class="n">Error</th><th>Veredicto</th></tr>
+        <tr><td>Carga</td><td class="n">85,07</td><td class="n">311 ms</td><td class="n">0 %</td><td><span class="etq ok">Aprobado</span></td></tr>
+        <tr><td>Estrés 100 hilos</td><td class="n">144,46</td><td class="n">1 613 ms</td><td class="n">0,25 %</td><td><span class="etq ok">Aprobado</span></td></tr>
+        <tr><td>Estrés 200 hilos</td><td class="n">204,71</td><td class="n">2 245 ms</td><td class="n">9,34 %</td><td><span class="etq med">Quiebre</span></td></tr>
+        <tr><td>Estrés 300 hilos</td><td class="n">233,40</td><td class="n">2 447 ms</td><td class="n">26,06 %</td><td><span class="etq ko">No aprobado</span></td></tr>
+        <tr><td>Pico 20 → 300 → 20</td><td class="n">31,71</td><td class="n">19 780 ms</td><td class="n">14,93 %</td><td><span class="etq ko">No aprobado</span></td></tr>
+      </table>
+      <div class="fuente">Fuente: resultados-estres-jmeter.md, sección 1 (perfil completo). El 91,87 % es solo el tramo de pico (sección 4). Ningún 5xx tras la corrección.</div>
+    </div>
+  </div>
+  <div class="notas">La carga normal se aprobó: 85,07 peticiones por segundo, p95 de 311 ms y 0 % de error. En estrés, el punto de quiebre quedó en 200 hilos, con 9,34 % de error y p95 de 2 245 ms; el escalón de 400 no se pudo medir porque la máquina se quedó sin memoria. El pico no se aprobó: 280 hilos inician sesión en 5 segundos y cada login ejecuta bcrypt en el único hilo de Node, así que en ese tramo falla el 91,87 %; aun así no hubo 5xx y el sistema se recuperó solo. La carga también encontró una carrera en la entrada que daba 500; se corrigió con TDD y ahora responde 1 × 201 y 19 × 409.</div>
+</section>
+
+<!-- 10. ZAP -->
+<section class="diapo" data-quien="Danny Tiupul" data-min="1,5 min">
+  <h2><svg class="ico"><use href="#i-escudo"/></svg>Seguridad · OWASP ZAP 2.17.0</h2>
+  <h1>Sin alertas reales altas ni medias</h1>
+  <div class="cuerpo ancho-der">
+    <div class="col">
+      <div class="dato"><div class="valor chico">1 × 500 → 0</div><div class="etiqueta">texto con el carácter NUL: ahora 400</div></div>
+      <ul class="puntos">
+        <li>Escaneo autenticado con JWT de 25 operaciones</li>
+        <li>Sin token: 23 rutas → 401, /health → 200</li>
+      </ul>
+    </div>
+    <div class="col">
+      <table>
+        <tr><th>Alerta</th><th>Riesgo</th><th>Veredicto</th></tr>
+        <tr><td>Path Traversal</td><td>Alto (confianza baja)</td><td><span class="etq med">Falso positivo</span></td></tr>
+        <tr><td>Timestamp Disclosure</td><td>Bajo</td><td><span class="etq med">Falso positivo</span></td></tr>
+        <tr><td>Authentication Request Identified</td><td>Informativa</td><td><span class="etq ok">Informativa</span></td></tr>
+        <tr><td>User Agent Fuzzer</td><td>Informativa</td><td><span class="etq ok">Informativa</span></td></tr>
+        <tr><td>500 con carácter NUL (log del back)</td><td>—</td><td><span class="etq ok">Corregido</span></td></tr>
+      </table>
+      <div class="fuente">Fuente: resultados-seguridad-zap.md, secciones 1 y 2</div>
+    </div>
+  </div>
+  <div class="notas">ZAP importó la definición OpenAPI con 25 operaciones y las atacó con un token obtenido de un login real, que nunca se escribió en un archivo. No hubo alertas reales altas ni medias. El Path Traversal es un falso positivo: ZAP compara dos respuestas que difieren porque cada POST crea una membresía distinta, y el back no usa la entrada para leer archivos. El Timestamp Disclosure es la cédula de ejemplo, que ZAP confunde con una fecha. El hallazgo real fue un 500 con el carácter NUL, que se corrigió con TDD y ahora responde 400.</div>
+</section>
+
+<!-- 11. SonarQube -->
+<section class="diapo" data-quien="Maycol Celi" data-min="1 min">
+  <h2><svg class="ico"><use href="#i-insignia"/></svg>Calidad estática · SonarQube</h2>
+  <h1>Quality Gate en OK, con 0 issues</h1>
+  <div class="cuerpo captura">
+    <div class="col">
+      <div class="dato"><div class="valor" data-contar>98,7 %</div><div class="etiqueta">cobertura: back 97,6 %, front 100 %</div></div>
+      <ul class="puntos">
+        <li>0 bugs, 0 vulnerabilidades, 0 hotspots</li>
+        <li>Duplicación 0,5 %</li>
+        <li>Code smells: 12 al inicio → 0</li>
+      </ul>
+    </div>
+    <figure>
+      <div class="marco"><img src="../img/sonar-quality-gate.png" alt="Quality Gate de SonarQube"><figcaption>Panel de SonarQube, análisis del 12 de diciembre de 2026</figcaption></div>
+    </figure>
+  </div>
+  <div class="notas">SonarQube analiza back y front juntos e importa los dos informes de cobertura. El Quality Gate quedó en OK con 0 issues, 98,7 % de cobertura, 0 bugs, 0 vulnerabilidades, 0 hotspots y 0,5 % de duplicación. El primer análisis dio 12 code smells: 11 de accesibilidad, corregidos con TDD usando el elemento output, y 2 que solo se corregían editando pruebas existentes, con las excepciones EX-1 y EX-2.</div>
+</section>
+
+<!-- 12. CI -->
+<section class="diapo" data-quien="Maycol Celi" data-min="1,5 min">
+  <h2><svg class="ico"><use href="#i-ciclo"/></svg>Integración continua · GitHub Actions</h2>
+  <h1>La base vacía del CI descubrió un fallo oculto</h1>
+  <div class="cuerpo ancho-der">
+    <div class="col">
+      <ul class="puntos">
+        <li>3 jobs: back, front y e2e (Postgres 16)</li>
+        <li>#38: una prueba usaba una membresía sobrante de la base local</li>
+        <li>Excepciones EX-1 a EX-4, autorizadas por Maycol Celi</li>
+      </ul>
+    </div>
+    <div class="col">
+      <table>
+        <tr><th>Corrida</th><th>Resultado</th><th>Causa</th></tr>
+        <tr><td>#37</td><td><span class="etq ko">Falla</span></td><td>Lint del back entraba en frontend/</td></tr>
+        <tr><td>#38</td><td><span class="etq ko">Falla</span></td><td>101 de 102: CP-ACC-07 sin membresía (EX-4)</td></tr>
+        <tr><td>#39</td><td><span class="etq ok">Verde</span></td><td>back, front y e2e</td></tr>
+      </table>
+      <table>
+        <tr><th>#</th><th>Excepción (sin cambiar lo que verifica)</th></tr>
+        <tr><td>EX-1</td><td>4 casos en un solo it.each (SonarQube)</td></tr>
+        <tr><td>EX-2</td><td>Se comprueba el elemento output (SonarQube)</td></tr>
+        <tr><td>EX-3</td><td>Asistencia de hoy, sin el rodeo del bug de hora</td></tr>
+        <tr><td>EX-4</td><td>La prueba crea su propia membresía</td></tr>
+      </table>
+      <div class="fuente">Fuente: informe, secciones 5.8 y 5.9</div>
+    </div>
+  </div>
+  <div class="notas">El CI corre tres jobs en máquinas limpias: back con lint, Jest y cobertura; front con ng lint, Vitest y build; y E2E con PostgreSQL 16, Chromium y Firefox. La corrida 37 falló porque el lint del back entraba en la carpeta del front y necesitaba una dependencia que solo existía en local. La 38 falló en una prueba que dependía de una membresía sobrante en nuestra base local; en local pasaba 10 de 10 veces, pero en el CI la base empieza vacía. La lección: cada prueba debe crear sus propios datos. Las cuatro excepciones a la regla de no editar pruebas están documentadas en el plan.</div>
+</section>
+
+<!-- 13. Conclusiones -->
+<section class="diapo" data-quien="Maycol Celi" data-min="0,5 min">
+  <h2><svg class="ico"><use href="#i-bandera"/></svg>Conclusiones</h2>
+  <h1>Los 8 criterios de aceptación se cumplieron</h1>
+  <div class="cuerpo una">
+    <ul class="puntos">
+      <li>Cobertura ≥ 90 %: back 98,09 % (537 pruebas), front 100 % (455)</li>
+      <li>JMeter y ZAP hallaron dos defectos (500) que las funcionales no veían</li>
+      <li>Soporta la carga prevista; el pico falla por bcrypt en un solo hilo</li>
+      <li>El CI descubrió dos dependencias que el entorno local ocultaba</li>
+      <li>106 casos, 50 requisitos, 26 endpoints y Quality Gate en OK</li>
+    </ul>
+  </div>
+  <div class="notas">En resumen: superamos el 90 % de cobertura en los dos lados. Las pruebas de rendimiento y seguridad encontraron defectos reales que las funcionales no veían, la carrera en la entrada y el carácter NUL, y ambos se corrigieron con TDD. El sistema soporta la carga prevista, pero no un pico de 280 logins simultáneos. El CI aportó lo que el entorno local ocultaba, y con la trazabilidad completa se cumplen los ocho criterios de aceptación.</div>
+</section>
+
+<!-- 14. Recomendaciones y limitaciones -->
+<section class="diapo" data-quien="Maycol Celi" data-min="0,5 min">
+  <h2><svg class="ico"><use href="#i-foco"/></svg>Recomendaciones y limitaciones</h2>
+  <h1>Lo que queda por mejorar</h1>
+  <div class="cuerpo">
+    <div class="col">
+      <ul class="puntos">
+        <li>Rate limit activo y bcrypt fuera del event loop</li>
+        <li>DB_POOL_MAX según el servidor de base de datos</li>
+        <li>Base local limpia, igual que la del CI</li>
+        <li>Paginar listados; rotar secretos y tokens</li>
+      </ul>
+    </div>
+    <div class="col">
+      <ul class="puntos">
+        <li class="mal">Perfil de pico no aprobado</li>
+        <li class="mal">Escalón de 400 hilos no medido</li>
+        <li class="mal">JMeter, Node y Postgres en una sola máquina</li>
+        <li class="mal">Front sin desplegar; ZAP solo sobre la API</li>
+      </ul>
+    </div>
+  </div>
+  <div class="notas">Para los picos de login, recomendamos mantener el rate limit en producción y, a mediano plazo, sacar bcrypt del hilo principal o escalar con varias instancias. El pool de conexiones debe ajustarse al servidor donde se despliegue. La base local debe parecerse a la del CI, y conviene paginar los listados y rotar los secretos al cerrar. Las limitaciones: el pico no se aprobó, el escalón de 400 hilos no se midió y todas las mediciones se hicieron en una sola máquina.</div>
+</section>
+
+<!-- 15. Cierre -->
+<section class="diapo portada oscura" data-quien="Maycol Celi" data-min="preguntas 2 min">
+  <h2><svg class="ico"><use href="#i-dialogo"/></svg>Gracias</h2>
+  <h1>Preguntas</h1>
+  <p class="sub">Informe, guía de réplica y resultados en el repositorio</p>
+  <div class="datos">
+    github.com/xMaycol08/Gimnasio_PruebasSoftware<br>
+    docs/informe-parcial-2.md · docs/guia-replica.md
+  </div>
+  <div class="notas">Gracias por su atención. Todo lo presentado se puede repetir con la guía de réplica del repositorio, y los resultados completos de JMeter y ZAP están en la carpeta docs. Quedamos atentos a sus preguntas; cada integrante responde sobre su parte.</div>
+</section>
+
+<div id="vista" hidden><h3>Vista general · clic para ir · Esc u O para cerrar</h3><div class="rejilla-vista"></div></div>
+
+<div id="atajos" hidden>
+  <div class="tarjeta">
+    <h3>Atajos de teclado</h3>
+    <table>
+      <tr><td><kbd>←</kbd><kbd>→</kbd> <kbd>Re Pág</kbd><kbd>Av Pág</kbd> <kbd>Espacio</kbd></td><td>Diapositiva anterior o siguiente</td></tr>
+      <tr><td><kbd>Inicio</kbd><kbd>Fin</kbd></td><td>Primera o última diapositiva</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Pantalla completa</td></tr>
+      <tr><td><kbd>N</kbd></td><td>Notas del orador</td></tr>
+      <tr><td><kbd>Z</kbd> o clic en una captura</td><td>Visor: clic o rueda para 1x / 2x y arrastrar; <kbd>←</kbd><kbd>→</kbd> otra imagen; <kbd>Esc</kbd> cerrar</td></tr>
+      <tr><td><kbd>1</kbd> a <kbd>6</kbd></td><td>Pantalla de la galería (diapositiva 8)</td></tr>
+      <tr><td><kbd>O</kbd></td><td>Vista general de las 15 diapositivas</td></tr>
+      <tr><td><kbd>T</kbd></td><td>Cronómetro: total y tiempo de la diapositiva (ámbar al pasarse)</td></tr>
+      <tr><td><kbd>?</kbd></td><td>Mostrar u ocultar esta ayuda</td></tr>
+    </table>
+  </div>
+</div>
+</div>
+
+<div id="visor" hidden role="dialog" aria-modal="true" aria-label="Visor de capturas">
+  <button type="button" class="cerrar" aria-label="Cerrar">×</button>
+  <div class="lienzo"><img alt=""></div>
+  <div class="barra"><span class="desc"></span><span class="ayuda-visor"></span></div>
+</div>
+<div id="crono" hidden></div>
+<div id="ayuda">← → navegar · F pantalla completa · N notas · ? atajos</div>
+
+<script>
+(function () {
+  'use strict';
+  var reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var escenario = document.getElementById('escenario');
+  var diapos = Array.prototype.slice.call(escenario.querySelectorAll(':scope > .diapo'));
+  var total = diapos.length;
+  var colores = { 'Maycol Celi': '#0f766e', 'Rubén Bustos': '#1d4ed8', 'Andres Espinosa': '#7e22ce', 'Danny Tiupul': '#c2410c' };
+  var SELECTOR = 'h2, h1, .sub, .datos, .dato, .arquitectura > *, ul.puntos li, tr, figure, .galeria, .fuente';
+  var actual = 0, iniciado = false;
+
+  /* Pie, color del expositor y orden de entrada escalonada */
+  diapos.forEach(function (d, i) {
+    d.style.setProperty('--quien', colores[d.dataset.quien] || '#0f766e');
+    var pie = document.createElement('div');
+    pie.className = 'pie';
+    var puntos = '';
+    for (var k = 0; k < total; k++) puntos += '<i' + (k === i ? ' class="act"' : '') + '></i>';
+    pie.innerHTML = '<span>Presenta: <span class="quien"></span> · <span class="min"></span></span>' +
+      '<span class="puntos-nav">' + puntos + '</span><span class="num">' + (i + 1) + ' / ' + total + '</span>';
+    pie.querySelector('.quien').textContent = d.dataset.quien;
+    pie.querySelector('.min').textContent = d.dataset.min;
+    d.appendChild(pie);
+    var n = 0;
+    d.querySelectorAll(SELECTOR).forEach(function (el) {
+      if (el.closest('.notas, .rejilla-impresion')) return;
+      if (el.tagName === 'FIGURE' && el.closest('.galeria')) return;
+      el.classList.add('entra');
+      el.style.setProperty('--d', Math.min(n * 45, 420) + 'ms');
+      n++;
+    });
+    d.querySelectorAll('[data-contar], .cuenta').forEach(function (el) { el.dataset.final = el.textContent; });
+  });
+
+  /* Contadores: cuentan hasta el valor exacto, con coma decimal */
+  function finalizar(el) { if (el._raf) cancelAnimationFrame(el._raf); el._raf = 0; el.textContent = el.dataset.final; }
+  function contar(el, retraso) {
+    finalizar(el);
+    if (reducido) return;
+    var partes = el.dataset.final.split(/(\d+(?:,\d+)?)/);
+    var nums = partes.map(function (p, k) {
+      if (k % 2 === 0) return null;
+      return { v: parseFloat(p.replace(',', '.')), dec: (p.split(',')[1] || '').length };
+    });
+    var inicio = null, dur = 650;
+    function paso(t) {
+      if (inicio === null) inicio = t + retraso;
+      var x = Math.min(Math.max((t - inicio) / dur, 0), 1);
+      var e = 1 - Math.pow(1 - x, 3);
+      if (x >= 1) { el.textContent = el.dataset.final; el._raf = 0; return; }
+      el.textContent = partes.map(function (p, k) {
+        return k % 2 === 0 ? p : (nums[k].v * e).toFixed(nums[k].dec).replace('.', ',');
+      }).join('');
+      el._raf = requestAnimationFrame(paso);
+    }
+    el._raf = requestAnimationFrame(paso);
+  }
+  function contadores(d, iniciar) {
+    d.querySelectorAll('[data-contar], .cuenta').forEach(function (el) {
+      if (!iniciar) return finalizar(el);
+      var origen = el.closest('.entra');
+      contar(el, origen ? parseInt(getComputedStyle(origen).getPropertyValue('--d'), 10) || 0 : 0);
+    });
+  }
+
+  /* Navegación con transición direccional */
+  var tDiapo = Date.now();
+  function mostrar(i) {
+    i = Math.min(Math.max(i, 0), total - 1);
+    if (iniciado && i === actual) return;
+    var vieja = diapos[actual], nueva = diapos[i], dir = i > actual ? 1 : -1;
+    if (iniciado) {
+      contadores(vieja, false);
+      if (!reducido) {
+        vieja.style.transform = 'translateX(' + (-dir * 90) + 'px)';
+        setTimeout(function () { if (!vieja.classList.contains('activa')) vieja.style.transform = ''; }, 420);
+        nueva.style.transition = 'none';
+        nueva.style.transform = 'translateX(' + (dir * 90) + 'px)';
+        void nueva.offsetWidth;
+        nueva.style.transition = '';
+        nueva.style.transform = '';
+      }
+      vieja.classList.remove('activa');
+    }
+    actual = i;
+    nueva.classList.add('activa');
+    contadores(nueva, true);
+    document.getElementById('progreso').style.width = ((actual + 1) / total * 100) + '%';
+    history.replaceState(null, '', '#' + (actual + 1));
+    tDiapo = Date.now();
+    iniciado = true;
+  }
+  function escalar() {
+    var e = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    escenario.style.transform = 'translate(-50%, -50%) scale(' + e + ')';
+  }
+
+  /* Galería de la diapositiva 8 */
+  var galeria = document.querySelector('.galeria'), galIdx = 0, miniaturas = [];
+  if (galeria) {
+    miniaturas = Array.prototype.slice.call(galeria.querySelectorAll('.tira button'));
+    var principal = galeria.querySelector('.principal img'), pieGal = galeria.querySelector('.principal figcaption');
+    var elegir = function (k) {
+      galIdx = k;
+      var b = miniaturas[k];
+      principal.src = b.dataset.src; principal.alt = b.dataset.desc; pieGal.textContent = b.dataset.desc;
+      miniaturas.forEach(function (m, j) { m.classList.toggle('sel', j === k); });
+      principal.classList.remove('cambia'); void principal.offsetWidth; principal.classList.add('cambia');
+    };
+    galeria.elegir = elegir;
+    miniaturas.forEach(function (b, k) { b.addEventListener('click', function () { elegir(k); }); });
+    principal.addEventListener('click', function () { abrirVisor(listaDe(diapos[actual]), galIdx); });
+  }
+  function listaDe(d) {
+    if (galeria && d.contains(galeria)) {
+      return miniaturas.map(function (b) { return { src: b.dataset.src, desc: b.dataset.desc, fuente: 'Front real con datos de ejemplo' }; });
+    }
+    return Array.prototype.slice.call(d.querySelectorAll('figure')).filter(function (f) { return !f.closest('.rejilla-impresion'); })
+      .map(function (f) { var im = f.querySelector('img'); return { src: im.getAttribute('src'), desc: im.alt, fuente: (f.querySelector('figcaption') || {}).textContent || '' }; });
+  }
+  diapos.forEach(function (d) {
+    d.querySelectorAll('figure img').forEach(function (im) {
+      if (im.closest('.rejilla-impresion, .galeria')) return;
+      im.addEventListener('click', function () {
+        var lista = listaDe(d);
+        var k = lista.map(function (x) { return x.src; }).indexOf(im.getAttribute('src'));
+        abrirVisor(lista, Math.max(k, 0));
+      });
+    });
+  });
+
+  /* Visor ampliable */
+  var V = { el: document.getElementById('visor'), lista: [], i: 0, zoom: 1, tx: 0, ty: 0, arr: null };
+  V.lienzo = V.el.querySelector('.lienzo'); V.img = V.lienzo.querySelector('img');
+  V.desc = V.el.querySelector('.desc'); V.ayuda = V.el.querySelector('.ayuda-visor');
+  function abrirVisor(lista, i) {
+    if (!lista.length) return;
+    V.lista = lista; V.el.hidden = false; cargar(i);
+  }
+  function cerrarVisor() { V.el.hidden = true; V.el.classList.remove('zoom2', 'arrastrando'); }
+  function cargar(i) {
+    var n = V.lista.length;
+    V.i = (i + n) % n; V.zoom = 1; V.tx = 0; V.ty = 0;
+    var it = V.lista[V.i];
+    V.img.onload = ajustar;
+    V.img.src = it.src; V.img.alt = it.desc;
+    var ruta = it.src.replace('../img/', 'docs/img/');
+    V.desc.innerHTML = '';
+    var b = document.createElement('b'); b.textContent = it.desc; V.desc.appendChild(b);
+    V.desc.appendChild(document.createTextNode(' · Fuente: ' + it.fuente + ' · ' + ruta));
+    V.ayuda.textContent = (V.i + 1) + ' / ' + n + (n > 1 ? ' · ← → otra imagen' : '') + ' · clic o rueda: zoom 1x / 2x · Esc: cerrar';
+    if (V.img.complete && V.img.naturalWidth) ajustar();
+  }
+  function ajustar() {
+    var W = V.lienzo.clientWidth - 48, H = V.lienzo.clientHeight - 24;
+    var nw = V.img.naturalWidth, nh = V.img.naturalHeight;
+    if (!nw) return;
+    var s = Math.min(W / nw, H / nh) * V.zoom, w = nw * s, h = nh * s;
+    var mx = Math.max(0, (w - W) / 2), my = Math.max(0, (h - H) / 2);
+    V.tx = Math.min(Math.max(V.tx, -mx), mx); V.ty = Math.min(Math.max(V.ty, -my), my);
+    V.img.style.width = w + 'px'; V.img.style.height = h + 'px';
+    V.img.style.transform = 'translate(calc(-50% + ' + V.tx + 'px), calc(-50% + ' + V.ty + 'px))';
+    V.el.classList.toggle('zoom2', V.zoom === 2);
+  }
+  function fijarZoom(z) { if (z === V.zoom) return; V.zoom = z; if (z === 1) { V.tx = 0; V.ty = 0; } ajustar(); }
+  V.img.addEventListener('pointerdown', function (ev) {
+    ev.preventDefault();
+    V.arr = { x: ev.clientX, y: ev.clientY, tx: V.tx, ty: V.ty, movido: false };
+    V.img.setPointerCapture(ev.pointerId);
+  });
+  V.img.addEventListener('pointermove', function (ev) {
+    if (!V.arr) return;
+    var dx = ev.clientX - V.arr.x, dy = ev.clientY - V.arr.y;
+    if (Math.abs(dx) + Math.abs(dy) > 5) V.arr.movido = true;
+    if (V.zoom === 2 && V.arr.movido) { V.el.classList.add('arrastrando'); V.tx = V.arr.tx + dx; V.ty = V.arr.ty + dy; ajustar(); }
+  });
+  V.img.addEventListener('pointerup', function () {
+    if (V.arr && !V.arr.movido) fijarZoom(V.zoom === 1 ? 2 : 1);
+    V.arr = null; V.el.classList.remove('arrastrando');
+  });
+  V.lienzo.addEventListener('click', function (ev) { if (ev.target === V.lienzo) cerrarVisor(); });
+  V.el.querySelector('.cerrar').addEventListener('click', cerrarVisor);
+  V.el.addEventListener('wheel', function (ev) { ev.preventDefault(); fijarZoom(ev.deltaY < 0 ? 2 : 1); }, { passive: false });
+
+  /* Vista general (O) */
+  var vista = document.getElementById('vista');
+  function abrirVista() {
+    var rejilla = vista.querySelector('.rejilla-vista');
+    if (!rejilla.children.length) {
+      diapos.forEach(function (d, i) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'mini';
+        var copia = d.cloneNode(true);
+        copia.classList.add('activa'); copia.removeAttribute('style'); copia.style.setProperty('--quien', d.style.getPropertyValue('--quien'));
+        copia.querySelectorAll('.notas').forEach(function (x) { x.remove(); });
+        copia.querySelectorAll('[data-final]').forEach(function (x) { x.textContent = x.dataset.final; });
+        b.appendChild(copia);
+        var num = document.createElement('b'); num.textContent = i + 1; b.appendChild(num);
+        b.addEventListener('click', function () { cerrarVista(); mostrar(i); });
+        rejilla.appendChild(b);
+      });
+    }
+    Array.prototype.forEach.call(rejilla.children, function (b, i) { b.classList.toggle('actual', i === actual); });
+    vista.hidden = false;
+  }
+  function cerrarVista() { vista.hidden = true; }
+
+  /* Cronómetro (T) */
+  var crono = document.getElementById('crono'), tTotal = null;
+  function segundos(m) { var r = /(\d+(?:,\d+)?)\s*min/.exec(m || ''); return r ? Math.round(parseFloat(r[1].replace(',', '.')) * 60) : 60; }
+  function reloj(s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function pintarCrono() {
+    if (crono.hidden) return;
+    var ahora = Date.now(), tt = Math.floor((ahora - tTotal) / 1000), td = Math.floor((ahora - tDiapo) / 1000);
+    var asig = segundos(diapos[actual].dataset.min);
+    crono.innerHTML = '<span>Total <b>' + reloj(tt) + '</b></span><span>Diapositiva ' + (actual + 1) + ' <b>' + reloj(td) + '</b> / ' + reloj(asig) + '</span>';
+    crono.classList.toggle('pasado', td > asig);
+  }
+  setInterval(pintarCrono, 250);
+
+  var atajos = document.getElementById('atajos');
+
+  /* Teclado */
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (!V.el.hidden) {
+      if (k === 'Escape' || k === 'z' || k === 'Z') cerrarVisor();
+      else if (k === 'ArrowRight' || k === 'PageDown') cargar(V.i + 1);
+      else if (k === 'ArrowLeft' || k === 'PageUp') cargar(V.i - 1);
+      else if (k === ' ' || k === 'Enter') fijarZoom(V.zoom === 1 ? 2 : 1);
+      ev.preventDefault();
+      return;
+    }
+    if (!vista.hidden) {
+      if (k === 'Escape' || k === 'o' || k === 'O') cerrarVista();
+      ev.preventDefault();
+      return;
+    }
+    if (!atajos.hidden && (k === 'Escape' || k === '?')) { atajos.hidden = true; ev.preventDefault(); return; }
+    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') { mostrar(actual + 1); ev.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'PageUp') { mostrar(actual - 1); ev.preventDefault(); }
+    else if (k === 'Home') mostrar(0);
+    else if (k === 'End') mostrar(total - 1);
+    else if (k === 'f' || k === 'F') {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+    else if (k === 'n' || k === 'N') document.body.classList.toggle('ver-notas');
+    else if (k === 'z' || k === 'Z') {
+      var lista = listaDe(diapos[actual]);
+      abrirVisor(lista, galeria && diapos[actual].contains(galeria) ? galIdx : 0);
+    }
+    else if (k === 'o' || k === 'O') abrirVista();
+    else if (k === 't' || k === 'T') {
+      crono.hidden = !crono.hidden;
+      if (!crono.hidden && tTotal === null) tTotal = Date.now();
+      pintarCrono();
+    }
+    else if (k === '?') atajos.hidden = false;
+    else if (/^[1-6]$/.test(k) && galeria && diapos[actual].contains(galeria)) galeria.elegir(parseInt(k, 10) - 1);
+  });
+
+  window.addEventListener('resize', function () { escalar(); if (!V.el.hidden) ajustar(); });
+  window.addEventListener('beforeprint', function () {
+    diapos.forEach(function (d) { contadores(d, false); });
+    cerrarVisor(); cerrarVista(); atajos.hidden = true;
+  });
+  escalar();
+  var m = /#(\d+)/.exec(location.hash);
+  mostrar(m ? parseInt(m[1], 10) - 1 : 0);
+})();
+</script>
+</body>
+</html>
